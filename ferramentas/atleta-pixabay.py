@@ -2,14 +2,14 @@
 https://pixabay.com/pt/gifs/americano-bandeira-eua-n%C3%B3s-esporte-4438/, Licença de
 Conteúdo do Pixabay: uso livre, inclusive modificado, sem exigir crédito).
 
-O que muda em relação ao original: usamos 24 quadros (o ciclo completo, dois passos,
-quadros 175 a 198 do GIF), viramos para a direita, trocamos a roupa da bandeira por uma
+O que muda em relação ao original: usamos 25 quadros (o ciclo completo, dois passos,
+quadros 174 a 198 do GIF, contando do zero; o 199 repete o 174), viramos para a direita, trocamos a roupa da bandeira por uma
 cor lisa (o app pinta com a cor de destaque do KDE) e pomos um contorno escuro fino.
 No segundo passo a câmera do GIF esconde o braço que vai para trás; desenhamos esse
 braço (mais escuro), balançando no sentido oposto ao da frente.
 
-Entrada: uma pasta com branco-0.png/preto-0.png (quadros 1 a 12) e branco-1.png/
-preto-1.png (13 a 24): 6 colunas x 2 linhas de 204x250 px, recortados na caixa
+Entrada: uma pasta com branco-0.png/preto-0.png (quadros 1 a 12), branco-1.png/
+preto-1.png (13 a 24) e branco-2.png/preto-2.png (só o 25, no canto): 6 colunas x 2 linhas de 204x250 px, recortados na caixa
 x 154-357, y 21-270 do GIF, sobre fundo branco e sobre fundo preto; a diferença entre
 os dois dá a transparência.
 
@@ -24,12 +24,12 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 src, dst = sys.argv[1], sys.argv[2]
-W, H, COLS, N = 204, 250, 6, 24
-# as duas páginas, uma embaixo da outra: vira uma grade de 6 x 4
+W, H, COLS, N = 204, 250, 6, 25
+# as páginas, uma embaixo da outra: vira uma grade de 6 x 6 (a última só com o quadro 25)
 B = np.concatenate([np.asarray(Image.open(os.path.join(src, f"branco-{i}.png")).convert("RGB"))[:2 * H]
-                    for i in (0, 1)]).astype(float)
+                    for i in (0, 1, 2)]).astype(float)
 P = np.concatenate([np.asarray(Image.open(os.path.join(src, f"preto-{i}.png")).convert("RGB"))[:2 * H]
-                    for i in (0, 1)]).astype(float)
+                    for i in (0, 1, 2)]).astype(float)
 alfa = (1 - np.clip((B - P).mean(2) / 255, 0, 1)) > 0.5
 L = P.mean(2)
 # sombreamento sem as listras da bandeira: desfoque que só considera o corpo
@@ -122,7 +122,7 @@ for k in range(N):
         q[contorno_corpo & nd.binary_dilation(mb, iterations=1), :3] = 35
     quadros.append(q.astype(np.uint8))
     roupas.append(r.astype(np.uint8))
-# No primeiro passo o boneco do GIF afunda a cabeça nos ombros (pescoço mais curto que
+# No primeiro passo o boneco do GIF afunda a cabeça nos ombros e ela fica menor (pescoço mais curto que
 # no segundo passo), o que dá um tranco no laço. Levantamos a cabeça desses quadros até a
 # altura do mesmo ponto do segundo passo, esticando o pescoço (deformação suave).
 def topo(img):
@@ -142,7 +142,37 @@ def levantar_cabeca(img, d):
                       for c in range(4)])
 
 
+def largura_cabeca(img):
+    a = img[..., 3] > 127
+    t = topo(img)
+    return a[t + 6:t + 16].sum(1).mean()
+
+
+def aumentar_cabeca(img, f):
+    a = img[..., 3] > 127
+    t = topo(img)
+    xs_cab = np.nonzero(a[t:t + 14].any(0))[0]
+    x0, x1 = xs_cab.min() - 4, xs_cab.max() + 4
+    cx, cy = (xs_cab.min() + xs_cab.max()) / 2, t + 13
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    wy = np.clip((t + 34 - yy) / 12, 0, 1)
+    wx = np.clip(1 - np.maximum(x0 - xx, xx - x1) / 8, 0, 1)
+    w = wy * wx
+    sx = xx + w * ((xx - cx) / f - (xx - cx))
+    sy = yy + w * ((yy - cy) / f - (yy - cy))
+    return np.dstack([nd.map_coordinates(img[..., c], [sy, sx], order=1, mode="constant")
+                      for c in range(4)])
+
+
 METADE = N // 2
+# a cabeça também fica um pouco menor no primeiro passo: igualamos o tamanho
+esc = np.array([largura_cabeca(quadros[k + METADE]) / largura_cabeca(quadros[k]) for k in range(METADE)])
+esc = np.maximum(np.convolve(np.concatenate([esc[:1], esc, esc[-1:]]), [0.25, 0.5, 0.25], "valid"), 1)
+print("cabeça aumentada", np.round(esc, 3))
+for k in range(METADE):
+    if esc[k] > 1.005:
+        quadros[k] = np.clip(aumentar_cabeca(quadros[k].astype(float), esc[k]), 0, 255).astype(np.uint8)
+        roupas[k] = np.clip(aumentar_cabeca(roupas[k].astype(float), esc[k]), 0, 255).astype(np.uint8)
 alt = np.array([topo(quadros[k]) - topo(quadros[k + METADE]) for k in range(METADE)], float)
 alt = np.maximum(np.convolve(np.concatenate([alt[:1], alt, alt[-1:]]), [0.25, 0.5, 0.25], "valid"), 0)
 print("cabeça levantada (px)", np.round(alt, 1))
@@ -150,6 +180,16 @@ for k in range(METADE):
     if alt[k] > 0.5:
         quadros[k] = np.clip(levantar_cabeca(quadros[k].astype(float), alt[k]), 0, 255).astype(np.uint8)
         roupas[k] = np.clip(levantar_cabeca(roupas[k].astype(float), alt[k]), 0, 255).astype(np.uint8)
+# a deformação borra o contorno: refazemos o contorno nítido nos quadros mexidos
+for k in range(METADE):
+    if esc[k] > 1.005 or alt[k] > 0.5:
+        q, r = quadros[k], roupas[k]
+        m = q[..., 3] > 127
+        b = m & ~nd.binary_erosion(m, iterations=1)
+        q[..., :3] = r[..., :3]
+        q[b, :3] = 35
+        q[..., 3] = m * 255
+        r[..., 3] = (m & ~b) * 255
 # chão = pé mais baixo de todos os quadros; cabeça = média do topo
 chao = max(np.nonzero(q[..., 3] > 0)[0].max() for q in quadros)
 cab = np.mean([np.nonzero(q[..., 3] > 0)[1][np.nonzero(q[..., 3] > 0)[0] < np.nonzero(q[..., 3] > 0)[0].min() + 20].mean() for q in quadros])

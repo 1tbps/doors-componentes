@@ -12,7 +12,7 @@ doors-digitacao (0.4.0~dev1) stonking; urgency=medium
     corre enquanto você digita; palavras-brinde difíceis dão segundos extras).
   * Música das lições: "Coffee Ring Notebook" (Open Lo-Fi, CC0). Músicas
     niveladas para ficar baixinhas, mas audíveis.
-  * Atleta da corrida com movimento realista: 24 quadros (dois passos) do GIF "American
+  * Atleta da corrida com movimento realista: 25 quadros (dois passos) do GIF "American
     flag man running" (DEZYNE_3D, Pixabay, Licença de Conteúdo do Pixabay),
     virado para a direita, sem a bandeira, na cor de destaque, com sombra no
     chão; o "fantasma" do ritmo da meta usa os mesmos quadros, em cinza.
