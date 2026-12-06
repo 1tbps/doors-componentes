@@ -1,0 +1,296 @@
+"""Testes da lógica (sem interface). Rodar: python3 -m pytest testes  (ou python3 -m unittest)."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from doors_digitacao import jogo, licoes, motor, teclado, textos  # noqa: E402
+from doors_digitacao.progresso import Progresso, Resultado, Teste  # noqa: E402
+from doors_digitacao.teclado import ABNT2, US, US_INTL  # noqa: E402
+
+
+class Relogio:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+class TesteMotor(unittest.TestCase):
+    def test_avanca_so_com_acerto(self):
+        s = motor.Sessao("ab")
+        self.assertEqual(s.digitar("x"), motor.ERRADO)
+        self.assertEqual(s.pos, 0)
+        self.assertTrue(s.errou[0])
+        self.assertEqual(s.digitar("a"), motor.CERTO)
+        self.assertEqual(s.digitar("b"), motor.FIM)
+        self.assertTrue(s.terminou())
+        self.assertEqual((s.erros, s.teclas), (1, 3))
+        self.assertAlmostEqual(s.precisao(), 66.66, delta=0.1)
+        self.assertEqual(s.digitar("c"), motor.FIM)
+
+    def test_seguir_no_erro(self):
+        s = motor.Sessao("abc")
+        s.seguir_no_erro = True
+        self.assertEqual(s.digitar("x"), motor.ERRADO)
+        self.assertEqual(s.pos, 1)
+        self.assertEqual(s.digitar("b"), motor.CERTO)
+        self.assertFalse(s.errou_agora)
+        self.assertEqual(s.digitar("z"), motor.FIM)
+        self.assertEqual(s.erros, 2)
+
+    def test_tempo_limite(self):
+        r = Relogio()
+        s = motor.Sessao("abcdef", limite=30, relogio=r)
+        s.digitar("a")
+        r.t = 31
+        self.assertTrue(s.verificar_tempo())
+        self.assertEqual(s.segundos(), 30)
+        self.assertEqual(s.restante(), 0)
+
+    def test_linhas_sem_cortar_palavras(self):
+        l = motor.quebrar(list("abc def ghi jkl"), 8)
+        self.assertEqual(l, [(0, 8), (8, 15)])
+        self.assertEqual(motor.linha_de(l, 9), 1)
+        self.assertEqual(motor.linha_de(l, 15), 1)
+        self.assertEqual(motor.quebrar(list("abcdefghij"), 4), [(0, 4), (4, 8), (8, 10)])
+
+    def test_contas(self):
+        self.assertEqual(motor.calcular_ppm(100, 60.0), 20.0)
+        self.assertEqual(motor.calcular_ppm(10, 0.5), 0.0)
+        self.assertEqual(motor.calcular_precisao(0, 0), 100.0)
+        self.assertEqual(motor.estrelas(30, 99, 20), 3)
+        self.assertEqual(motor.estrelas(15, 95, 20), 2)
+        self.assertEqual(motor.estrelas(5, 92, 20), 1)
+        self.assertEqual(motor.estrelas(50, 80, 20), 0)
+
+
+class TesteTeclado(unittest.TestCase):
+    def test_cedilha(self):
+        self.assertEqual(len(teclado.passos(ABNT2, "ç")), 1)
+        self.assertEqual(len(teclado.passos(US_INTL, "ç")), 2)
+        self.assertEqual(teclado.dica(US_INTL, "ç"), "' e depois c")
+        self.assertFalse(teclado.passos(US, "ç"))
+
+    def test_acentos(self):
+        self.assertEqual(teclado.dica(ABNT2, "á"), "´ e depois a")
+        self.assertEqual(teclado.dica(ABNT2, "ã"), "~ e depois a")
+        self.assertEqual(teclado.dica(ABNT2, "ê"), "Shift + tecla ~ e depois e")
+        self.assertEqual(teclado.dica(US_INTL, "é"), "' e depois e")
+        self.assertEqual(teclado.dica(US_INTL, "õ"), "Shift + tecla ` e depois o")
+        self.assertTrue(teclado.dica(ABNT2, "F").startswith("Shift + f"))
+        self.assertIn("indicador direito", teclado.dica(ABNT2, "j"))
+
+    def test_adaptar(self):
+        self.assertEqual(teclado.adaptar(US, "Ação já"), "Acao ja")
+        self.assertEqual(teclado.adaptar(US_INTL, "Ação já"), "Ação já")
+
+    def test_deteccao(self):
+        self.assertEqual(teclado.de_setxkbmap("layout:     us\nvariant:    intl\n"), US_INTL)
+        self.assertEqual(teclado.de_setxkbmap("layout:     br\n"), ABNT2)
+        self.assertEqual(teclado.de_config("[Layout]\nLayoutList=us\nVariantList=intl\n", "LayoutList", "VariantList"), US_INTL)
+        self.assertEqual(teclado.de_config("[Layout]\nLayoutList=br,us\nVariantList=,intl\n", "LayoutList", "VariantList"), ABNT2)
+        self.assertEqual(teclado.de_config('XKBLAYOUT="br"\nXKBVARIANT=""\n', "XKBLAYOUT", "XKBVARIANT"), ABNT2)
+        self.assertIsNone(teclado.de_xkb("de", ""))
+
+    def test_todas_as_letras_digitaveis(self):
+        for l in teclado.TODOS:
+            for c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ,.;:?!-":
+                self.assertTrue(teclado.digitavel(l, c), (c, l))
+        for c in "áéíóúàãõâêôçÁÉÇ":
+            self.assertTrue(teclado.digitavel(ABNT2, c))
+            self.assertTrue(teclado.digitavel(US_INTL, c))
+
+
+class TesteLicoes(unittest.TestCase):
+    def test_conteudo(self):
+        self.assertGreater(len(textos.PALAVRAS), 200)
+        self.assertGreaterEqual(len(textos.FRASES), 20)
+
+    def test_primeiras_licoes(self):
+        for l in teclado.TODOS:
+            self.assertTrue(set(licoes.texto(0, l, 1, 80)) <= set("fj "))
+            t = licoes.texto(3, l, 2, 80)
+            ok = "fjdkslaç " if l == ABNT2 else "fjdksla; "
+            self.assertTrue(set(t) <= set(ok), (l, t))
+            self.assertGreaterEqual(len(t), 60)
+
+    def test_todos_digitaveis(self):
+        for l in teclado.TODOS:
+            for i in range(len(licoes.LICOES)):
+                t = licoes.texto(i, l, 42, 120)
+                self.assertTrue(t)
+                self.assertTrue(all(teclado.digitavel(l, c) for c in t), (i, l, t))
+
+    def test_acentos(self):
+        i = next(k for k, x in enumerate(licoes.LICOES) if x.titulo == "Acentos")
+        self.assertTrue(any(c in "áéíóúãõâêô" for c in licoes.texto(i, ABNT2, 3, 120)))
+        self.assertFalse(any(c in "áéíóúãõâêôç" for c in licoes.texto(i, US, 3, 120)))
+
+    def test_frases_variam(self):
+        self.assertNotEqual(licoes.frases(ABNT2, 1, 200), licoes.frases(ABNT2, 2, 200))
+
+
+class TesteProgresso(unittest.TestCase):
+    def test_ida_e_volta(self):
+        p = Progresso()
+        p.registrar_licao(2, Resultado(2, 18, 96), 100)
+        p.registrar_teste(Teste("21/11/2026", 30, 97), 150)
+        p.recorde_jogo = 420
+        p.layout, p.texto_modo, p.erro_modo = "us-intl", "rolagem", "seguir"
+        p.musica_desligada = True
+        p.registrar_fase(3, 2)
+        p.registrar_fase(1, 3, "fatiar")
+        p.registrar_recorde("fatiar", 900)
+        q = Progresso.de_texto(p.para_texto())
+        self.assertEqual(q.resultado(2), Resultado(2, 18, 96))
+        self.assertEqual(len(q.testes), 1)
+        self.assertEqual(q.recorde_jogo, 420)
+        self.assertEqual((q.layout, q.texto_modo, q.erro_modo), ("us-intl", "rolagem", "seguir"))
+        self.assertEqual(q.pontos, 600)
+        self.assertTrue(not q.sons_desligados and q.musica_desligada)
+        self.assertEqual((q.fase(3), q.fase(2)), (2, 0))
+        self.assertTrue(q.fase_liberada(4) and not q.fase_liberada(3))
+        self.assertEqual(q.fase(1, "fatiar"), 3)
+        self.assertEqual(q.recorde("fatiar"), 900)
+
+    def test_le_arquivo_da_versao_gtk(self):
+        antigo = "# Doors Digitação\npontos=350\njogo=120\nlayout=\ntexto=\nerro=\nsons=sim\nmusica=nao\nfase.0=3\nlicao.0=3,22,98\nteste=01/12/2026,31,96\n"
+        p = Progresso.de_texto(antigo)
+        self.assertEqual((p.pontos, p.recorde_jogo, p.fase(0)), (350, 120, 3))
+        self.assertEqual(p.resultado(0).ppm, 22)
+        self.assertTrue(p.musica_desligada)
+
+    def test_libera_e_niveis(self):
+        p = Progresso()
+        self.assertTrue(p.liberada(0))
+        self.assertFalse(p.liberada(1))
+        p.registrar_licao(0, Resultado(3, 20, 99), 10)
+        p.registrar_licao(0, Resultado(1, 40, 91), 10)
+        self.assertEqual(p.resultado(0).estrelas, 3)
+        self.assertTrue(p.liberada(1))
+        p.pontos = 0
+        self.assertEqual(p.nivel(), (1, 0, 100))
+        p.pontos = 150
+        self.assertEqual(p.nivel(), (2, 50, 200))
+
+
+def _jogar(p):
+    p.passo(jogo.ABERTURA + 0.01)
+    assert p.estado == jogo.JOGANDO
+
+
+def _digitar_palavra(p, k):
+    ev = []
+    for c in p.palavras[k].texto:
+        ev = p.digitar(c)
+    return ev
+
+
+class TesteJogos(unittest.TestCase):
+    def test_bancos(self):
+        for l in teclado.TODOS:
+            for modo, fases in jogo.FASES.items():
+                for f in fases:
+                    self.assertGreaterEqual(len(jogo.banco(f.tipo, l)), 5, (modo, f.nome, l))
+
+    def test_chuva_acerta(self):
+        p = jogo.Chuva(2, ABNT2, 42)
+        _jogar(p)
+        self.assertEqual(_digitar_palavra(p, 0), [jogo.PALAVRA])
+        self.assertEqual(p.feitas, 1)
+        self.assertGreater(p.pontos, 0)
+
+    def test_chuva_erro_nao_perde_progresso(self):
+        p = jogo.Chuva(3, ABNT2, 42)
+        _jogar(p)
+        t = p.palavras[0].texto
+        self.assertEqual(p.digitar(t[0]), [jogo.TECLA])
+        self.assertEqual(p.digitar("#"), [jogo.ERRO])
+        self.assertEqual(p.digitados, 1)
+
+    def test_chuva_perde_e_vence(self):
+        p = jogo.Chuva(0, ABNT2, 42)
+        _jogar(p)
+        for _ in range(20000):
+            p.passo(0.05)
+            if p.estado == jogo.PERDEU_E:
+                break
+        self.assertEqual((p.estado, p.vidas, p.estrelas()), (jogo.PERDEU_E, 0, 0))
+        p = jogo.Chuva(0, ABNT2, 42)
+        _jogar(p)
+        for _ in range(10000):
+            p.passo(0.05)
+            if p.palavras and jogo.VENCEU in _digitar_palavra(p, 0):
+                break
+        self.assertEqual((p.estado, p.estrelas()), (jogo.VENCEU_E, 3))
+
+    def test_fatiar_sobe_e_desce(self):
+        p = jogo.Fatiar(1, ABNT2, 7)
+        _jogar(p)
+        w = p.palavras[0]
+        menor = w.y
+        for _ in range(40):
+            p.passo(0.05)
+            menor = min(menor, w.y)
+        self.assertLess(menor, 0.4)  # subiu bem alto
+        self.assertEqual(_digitar_palavra(p, 0), [jogo.PALAVRA])
+        self.assertTrue(p.cortes)
+        for _ in range(400):
+            p.passo(0.05)
+            if p.vidas < 3:
+                break
+        self.assertLess(p.vidas, 3)  # a que caiu de volta custa uma vida
+
+    def test_fatiar_vence(self):
+        p = jogo.Fatiar(0, US, 3)
+        _jogar(p)
+        for _ in range(10000):
+            p.passo(0.05)
+            if p.palavras and jogo.VENCEU in _digitar_palavra(p, 0):
+                break
+        self.assertEqual(p.estado, jogo.VENCEU_E)
+
+    def test_corrida_com_brindes(self):
+        for l in teclado.TODOS:
+            for i in range(len(jogo.FASES[jogo.CORRIDA])):
+                p = jogo.Corrida(i, l, 11)
+                self.assertGreaterEqual(len(p.brindes), 1)
+                self.assertTrue(all(teclado.digitavel(l, c) for c in p.texto))
+        p = jogo.Corrida(0, ABNT2, 5)
+        _jogar(p)
+        limite = p.limite
+        b = p.brindes[0]
+        for c in p.texto[: b[1]]:
+            p.digitar(c)
+            p.passo(0.05)
+        self.assertTrue(b[3])
+        self.assertEqual(p.bonus, b[2])
+        for c in p.texto[p.pos:]:
+            p.digitar(c)
+        self.assertEqual(p.estado, jogo.VENCEU_E)
+        self.assertEqual(p.estrelas(), 3)
+        self.assertEqual(p.limite, limite)
+
+    def test_corrida_brinde_perdido_e_tempo(self):
+        p = jogo.Corrida(1, ABNT2, 9)
+        _jogar(p)
+        b = p.brindes[0]
+        for c in p.texto[: b[0]]:
+            p.digitar(c)
+        p.digitar("#")
+        for c in p.texto[p.pos: b[1]]:
+            p.digitar(c)
+        self.assertIs(b[3], False)
+        self.assertEqual(p.bonus, 0)
+        for _ in range(10000):
+            if jogo.PERDEU in p.passo(0.1):
+                break
+        self.assertEqual(p.estado, jogo.PERDEU_E)
+
+
+if __name__ == "__main__":
+    unittest.main()

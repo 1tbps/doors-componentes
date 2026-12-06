@@ -4,14 +4,20 @@ tecla1-6.wav e espaco.wav: toques cortados por sons/cortar-teclas.py de uma
 gravação de máquina de escrever fornecida pelo mantenedor do projeto (gerada
 com o ElevenLabs Sound Effects), com uso autorizado no Doors OS.
 
-Os demais sons e as músicas foram sintetizados do zero por sons/gerar-sons.py
-(sem amostras de terceiros) e estão em domínio público: CC0 1.0 Universal.
-https://creativecommons.org/publicdomain/zero/1.0/
+Os demais sons e a música do jogo foram sintetizados do zero por
+sons/gerar-sons.py (sem amostras de terceiros) e estão em domínio público:
+CC0 1.0 Universal. https://creativecommons.org/publicdomain/zero/1.0/
+
+musica-calma.ogg é "Coffee Ring Notebook", da coleção Open Lo-Fi
+(https://github.com/btahir/open-lofi), doada ao domínio público pelo autor
+sob CC0 1.0 Universal (sem atribuição obrigatória; o crédito fica aqui por
+cortesia). Convertida para OGG com volume nivelado e entrada/saída suaves
+para o loop. Origem do arquivo: espelho github.com/MdShahnawazSheikh/thaxas-lofi.
 
 Efeitos (WAV, tocados por pw-play, paplay ou aplay):
 tecla1-6.wav   tecla de máquina de escrever   erro.wav       tecla errada
 espaco.wav     barra de espaço                palavra.wav    campainha (palavra certa no jogo)
 vida.wav       perdeu uma vida                conclusao.wav  campainha + retorno do carro
-Músicas (OGG, em loop pelo GStreamer):
-musica-calma.ogg   fundo das lições (48 s)
+Músicas (OGG, em loop pelo QtMultimedia):
+musica-calma.ogg   fundo das lições (2 min 11 s, lo-fi calmo)
 musica-jogo.ogg    fundo do jogo (31 s)

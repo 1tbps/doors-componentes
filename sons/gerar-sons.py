@@ -361,7 +361,7 @@ def main():
     gravar_wav("palavra", palavra() * 0.35)
     gravar_wav("vida", vida() * 0.35)
     gravar_wav("conclusao", conclusao() * 0.4)
-    gravar_ogg("musica-calma", musica_calma(), 1)
+    # a música das lições agora é "Coffee Ring Notebook" (Open Lo-Fi, CC0): ver data/sons/LEIA-ME
     gravar_ogg("musica-jogo", musica_jogo(), 1)
 
 

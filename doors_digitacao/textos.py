@@ -1,13 +1,13 @@
-//! Conteúdo em português: palavras para os exercícios e frases para os testes.
-//! Frases escritas para o Doors OS.
+"""Conteúdo em português: palavras para os exercícios e frases para os testes.
+Frases escritas para o Doors OS."""
 
-/// Palavras comuns do português (minúsculas), das mais simples às com acento e ç.
-pub const PALAVRAS: &[&str] = &[
-    // só fileira do meio (a s d f g h j k l ç)
+# Palavras comuns do português (minúsculas), das mais simples às com acento e ç.
+PALAVRAS = [
+    # só fileira do meio (a s d f g h j k l ç)
     "da", "das", "dada", "fada", "fadas", "gala", "sala", "salas", "falas", "fala", "alga", "algas",
     "asa", "asas", "saga", "lá", "já", "há", "faça", "laça", "ala", "alas", "falha", "falhas",
     "galha", "salsa",
-    // + e i r u t o
+    # + e i r u t o
     "se", "de", "do", "dos", "eu", "ela", "ele", "elas", "eles", "isso", "isto", "este", "esta", "ser",
     "ter", "ir", "seu", "sua", "rio", "rua", "tudo", "todo", "toda", "tio", "tia", "dia", "dias",
     "fio", "frio", "fruta", "festa", "teto", "terra", "tarde", "sorte", "forte", "outro", "outra",
@@ -15,10 +15,10 @@ pub const PALAVRAS: &[&str] = &[
     "leite", "sol", "lua", "sal", "uso", "luta", "tela", "tecla", "lista", "artista", "estrada",
     "girafa", "garrafa", "dedo", "dedos", "rede", "sede", "festa", "letra", "letras", "regra",
     "lago", "jardim", "ideia", "idade", "hora", "horas", "lado", "logo", "lugar", "jogo", "jogos",
-    // + w q y p
+    # + w q y p
     "quase", "quero", "quer", "que", "quatro", "parte", "porta", "portas", "papel", "pedra", "pai",
     "pato", "prato", "porque", "quilo", "pipoca", "praia", "sapato", "tempo", "aquele", "aquela",
-    // + c m v n b x z
+    # + c m v n b x z
     "casa", "carro", "cama", "comer", "como", "com", "cada", "cidade", "certo", "claro", "mesa",
     "mar", "mais", "mas", "mundo", "muito", "muita", "mesmo", "menos", "manter", "nada", "nome",
     "noite", "nunca", "novo", "nova", "nosso", "nossa", "vida", "vez", "ver", "verde", "vento",
@@ -27,17 +27,17 @@ pub const PALAVRAS: &[&str] = &[
     "computador", "teclado", "monitor", "janela", "programa", "sistema", "internet", "arquivo",
     "pasta", "imagem", "escola", "livro", "caderno", "amigo", "amiga", "trabalho",
     "conta", "contar", "cantar", "dormir", "acordar", "cozinha", "banheiro", "quarto", "sala",
-    // com acentos e ç
+    # com acentos e ç
     "você", "também", "está", "então", "até", "só", "já", "pé", "café", "avó", "avô", "três",
     "mês", "você", "lâmpada", "música", "página", "número", "fácil", "difícil", "rápido", "árvore",
     "pássaro", "chão", "mão", "pão", "irmão", "coração", "canção", "lição", "ação", "nação",
     "atenção", "informação", "educação", "computação", "começo", "começar", "praça", "cabeça",
     "força", "dança", "criança", "esperança", "açúcar", "maçã", "açaí", "caça", "laço", "braço",
     "português", "inglês", "à", "às", "países", "saúde", "família", "história", "memória",
-];
+]
 
-/// Frases para testes de velocidade e para a última lição.
-pub const FRASES: &[&str] = &[
+# Frases para testes de velocidade e para a última lição.
+FRASES = [
     "A porta azul se abriu e uma luz dourada tomou conta do jardim.",
     "Quem treina um pouco todo dia digita rápido sem olhar para o teclado.",
     "O gato dormiu na janela enquanto a chuva fina caía sobre a cidade.",
@@ -64,15 +64,4 @@ pub const FRASES: &[&str] = &[
     "O computador ligou, a tela acendeu e a aula de digitação começou.",
     "Respire fundo, relaxe os ombros e deixe os dedos encontrarem o caminho.",
     "Na escola, aprendemos que ler todos os dias abre portas para o mundo.",
-];
-
-#[cfg(test)]
-mod testes {
-    use super::*;
-    #[test]
-    fn conteudo_basico() {
-        assert!(PALAVRAS.len() > 200);
-        assert!(FRASES.len() >= 20);
-        assert!(PALAVRAS.iter().all(|p| p.chars().all(|c| c.is_lowercase() || !c.is_alphabetic())));
-    }
-}
+]

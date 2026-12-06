@@ -1,3 +1,21 @@
+doors-digitacao (0.4.0~dev1) stonking; urgency=medium
+
+  * Refeito em Python + Qt 6 para o Doors OS base Ubuntu (KDE Plasma), no
+    lugar do GTK4. As cores seguem o tema do KDE (Doors Claro/Escuro) e a cor
+    de destaque escolhida nas Configurações.
+  * Visual novo: barra lateral com ícones, página Início com o Porti (mascote
+    do Doors), lições em cartões por parte do curso, teclado na tela com volume,
+    cores dos dedos e a próxima tecla pulsando, mãos mostrando o dedo certo,
+    resultado com estrelas animadas, gráfico da evolução nos testes.
+  * Jogos: além da Chuva de palavras, Fatiar palavras (as palavras são
+    lançadas para o alto e você corta digitando) e Corrida do Porti (corre
+    enquanto você digita; palavras-brinde difíceis dão segundos extras).
+  * Música das lições: "Coffee Ring Notebook" (Open Lo-Fi, CC0). Músicas
+    niveladas para ficar baixinhas, mas audíveis.
+  * O progresso salvo pela versão GTK continua valendo.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Sun, 06 Dec 2026 08:00:00 -0300
+
 doors-digitacao (0.3.0) trixie; urgency=medium
 
   * Sons de máquina de escrever: tecla (6 toques de uma gravação real de

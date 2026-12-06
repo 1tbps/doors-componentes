@@ -1,26 +1,27 @@
 #!/usr/bin/make -f
-# Build offline: as dependências Rust vêm dos pacotes librust-*-dev do Debian.
-export CARGO_HOME = $(CURDIR)/debian/cargo_home
+# App em Python + PyQt6: nada para compilar, só copiar.
+D = debian/doors-digitacao
 
 %:
-	dh $@
-
-override_dh_auto_configure:
-	mkdir -p $(CARGO_HOME)
-	printf '[source.crates-io]\nreplace-with = "debian"\n[source.debian]\ndirectory = "/usr/share/cargo/registry"\n[net]\noffline = true\n' > $(CARGO_HOME)/config.toml
+	dh $@ --with python3
 
 override_dh_auto_build:
-	cargo build --release
 
 override_dh_auto_test:
-	cargo test --release
+	python3 -m unittest discover -s testes -v
 
 override_dh_auto_install:
-	install -D -m 755 target/release/doors-digitacao debian/doors-digitacao/usr/bin/doors-digitacao
-	install -D -m 644 data/org.doors.Digitacao.desktop debian/doors-digitacao/usr/share/applications/org.doors.Digitacao.desktop
-	install -D -m 644 data/org.doors.Digitacao.svg debian/doors-digitacao/usr/share/icons/hicolor/scalable/apps/org.doors.Digitacao.svg
-	install -d debian/doors-digitacao/usr/share/doors-digitacao/sons
-	install -m 644 data/sons/*.wav data/sons/*.ogg data/sons/LEIA-ME debian/doors-digitacao/usr/share/doors-digitacao/sons/
+	install -D -m 755 bin/doors-digitacao $(D)/usr/bin/doors-digitacao
+	install -d $(D)/usr/share/doors-digitacao
+	cp -r doors_digitacao $(D)/usr/share/doors-digitacao/
+	find $(D)/usr/share/doors-digitacao -name __pycache__ -prune -exec rm -rf {} +
+	install -D -m 644 data/org.doors.Digitacao.desktop $(D)/usr/share/applications/org.doors.Digitacao.desktop
+	install -D -m 644 data/org.doors.Digitacao.svg $(D)/usr/share/icons/hicolor/scalable/apps/org.doors.Digitacao.svg
+	install -d $(D)/usr/share/doors-digitacao/sons
+	install -m 644 data/sons/*.wav data/sons/*.ogg data/sons/LEIA-ME $(D)/usr/share/doors-digitacao/sons/
+
+override_dh_python3:
+	dh_python3 /usr/share/doors-digitacao
 
 override_dh_auto_clean:
-	rm -rf target $(CARGO_HOME) Cargo.lock
+	find . -name __pycache__ -prune -exec rm -rf {} +

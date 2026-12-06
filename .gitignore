@@ -1,8 +1,7 @@
-target/
-Cargo.lock
-debian/cargo_home/
+__pycache__/
 debian/doors-digitacao/
 debian/.debhelper/
 debian/files
 debian/*.substvars
 debian/debhelper-build-stamp
+debian/*.debhelper.log
