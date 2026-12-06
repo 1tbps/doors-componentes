@@ -12,4 +12,4 @@ Organização:
 - `doors_digitacao/ui/` telas em Qt; cores sempre lidas da paleta do KDE (`ui/estilo.py`)
 - `data/` atalho, ícone, sons e músicas (créditos em `data/sons/LEIA-ME`)
 
-A versão anterior (GTK4, Doors Debian) está na tag `doors-digitacao-0.3.0-referencia`.
+A versão anterior (GTK4, Doors Debian) está guardada no primeiro commit deste repositório (204ccf5, "Doors Digitação 0.3.0 (GTK4) como referência") e no repositório doors-os (packages/doors-digitacao).
