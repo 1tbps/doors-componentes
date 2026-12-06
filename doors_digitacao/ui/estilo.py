@@ -140,76 +140,194 @@ def cadeado(p, r, cor):
     p.restore()
 
 
-def porti(p, centro, altura, cor, passada=0.0, correndo=True, tropeco=0.0, feliz=True):
-    """O Porti, mascote do Doors: uma portinha com olhos e pernas.
-    centro = ponto no chão entre os pés; passada = fase da corrida (radianos)."""
-    p.save()
+PELE = QColor("#e8b48a")
+CABELO = QColor("#3b2618")
+CALCAO = QColor("#26303f")
+CONTORNO = QColor("#1b1f27")
+
+
+def _ponta(origem, ang, comp):
+    """Ponto a `comp` de `origem`, no ângulo `ang` (0 = para baixo, positivo = para a frente)."""
+    return QPointF(origem.x() + math.sin(ang) * comp, origem.y() + math.cos(ang) * comp)
+
+
+def _membros(p, segmentos):
+    """Desenha segmentos arredondados ligados (coxa + canela, braço + antebraço):
+    primeiro todos os contornos, depois os preenchimentos, para a junta não aparecer."""
+    for a, b, larg, cor in segmentos:
+        p.setPen(QPen(CONTORNO, larg + 2.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(a, b)
+    for a, b, larg, cor in segmentos:
+        p.setPen(QPen(cor, larg, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(a, b)
+
+
+def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acenando=False):
+    """Atleta de perfil (virado para a direita), com faixa e camiseta na cor de destaque.
+    chao = ponto no chão sob o quadril; passada = fase da corrida (radianos)."""
     h = altura
-    w = h * 0.58
-    pe_y = centro.y()
-    pulo = abs(math.sin(passada)) * h * 0.06 if correndo else 0.0
-    base = pe_y - h * 0.22 - pulo
-    p.translate(centro.x(), base)
-    inclina = (8 if correndo else 0) - 18 * tropeco
-    # pernas (atrás da porta)
-    perna = QPen(cor.darker(160), h * 0.055, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-    for lado, fase in ((-1, 0.0), (1, math.pi)):
-        a = math.sin(passada + fase) * (0.75 if correndo else 0.0)
-        quadril = QPointF(lado * w * 0.18, 0)
-        joelho = QPointF(quadril.x() + math.sin(a) * h * 0.11, h * 0.11)
-        pe = QPointF(joelho.x() + math.sin(a - 0.5 * abs(a)) * h * 0.1, h * 0.22 + pulo - max(0.0, -math.cos(passada + fase)) * h * 0.04 * (1 if correndo else 0))
-        p.setPen(perna)
-        p.drawLine(quadril, joelho)
-        p.drawLine(joelho, pe)
-        # tênis
+    coxa, canela = h * 0.24, h * 0.25
+    tronco = h * 0.27
+    braco, antebraco = h * 0.15, h * 0.14
+    cabeca = h * 0.08
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    if correndo:
+        balanco = (1 - abs(math.sin(passada))) * h * 0.03
+        inclina = 0.2 - 0.4 * tropeco
+    else:
+        balanco = 0.0
+        inclina = 0.03
+    quadril = QPointF(chao.x(), chao.y() - (coxa + canela) * (0.9 if correndo else 0.99) - balanco)
+    ombro = _ponta(quadril, math.pi + inclina, tronco)
+
+    def perna(fase, lado):
+        if correndo:
+            a_coxa = 0.62 * math.sin(fase) + 0.1
+            dobra = 0.3 + 1.55 * max(0.0, math.cos(fase - 0.35)) ** 2 + 0.25 * max(0.0, -math.sin(fase))
+        else:
+            a_coxa, dobra = (0.06, 0.08) if lado else (-0.05, 0.04)
+        joelho = _ponta(quadril, a_coxa, coxa)
+        tornozelo = _ponta(joelho, a_coxa - dobra, canela)
+        return joelho, tornozelo, a_coxa - dobra
+
+    def tenis(tornozelo, ang, longe):
+        p.save()
+        p.translate(tornozelo)
+        p.rotate(-math.degrees(ang) * 0.7)
+        sola = QRectF(-h * 0.03, -h * 0.018, h * 0.105, h * 0.046)
+        p.setPen(QPen(CONTORNO, 1.3))
+        p.setBrush(QColor("#d5d9e0") if longe else QColor("#ffffff"))
+        p.drawRoundedRect(sola, h * 0.02, h * 0.02)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#f4f4f4"))
-        p.drawRoundedRect(QRectF(pe.x() - h * 0.035, pe.y() - h * 0.03, h * 0.1, h * 0.05), h * 0.02, h * 0.02)
-        p.setBrush(NEGATIVO)
-        p.drawRect(QRectF(pe.x() - h * 0.035, pe.y() + h * 0.005, h * 0.1, h * 0.015))
-    p.rotate(inclina)
-    # corpo: porta com arco em cima
+        p.setBrush(cor.darker(135) if longe else cor)
+        p.drawRoundedRect(QRectF(sola.left() + h * 0.02, sola.top() + h * 0.008, h * 0.05, h * 0.013), 2, 2)
+        p.setBrush(QColor("#8d96a3"))
+        p.drawRect(QRectF(sola.left() + h * 0.005, sola.bottom() - h * 0.008, sola.width() - h * 0.01, h * 0.006))
+        p.restore()
+
+    def desenhar_perna(fase, longe):
+        joelho, tornozelo, ang = perna(fase, not longe)
+        pele = PELE.darker(112) if longe else PELE
+        _membros(p, [(quadril, joelho, h * 0.082, pele), (joelho, tornozelo, h * 0.062, pele)])
+        # meia
+        meia = _ponta(tornozelo, math.pi + ang, h * 0.03)
+        p.setPen(QPen(QColor("#dfe3e8") if longe else QColor("#ffffff"), h * 0.06, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+        p.drawLine(tornozelo, meia)
+        tenis(tornozelo, ang, longe)
+        # perna do calção
+        fim = _ponta(quadril, ang + (math.atan2(joelho.x() - quadril.x(), joelho.y() - quadril.y()) - ang), coxa * 0.3)
+        _membros(p, [(quadril, fim, h * 0.088, CALCAO.lighter(118) if longe else CALCAO)])
+
+    def desenhar_braco(fase, longe):
+        if correndo:
+            a = -0.8 * math.sin(fase) + 0.05
+            cot = 1.75
+        elif acenando and not longe:
+            a = math.pi * 0.82
+            cot = -0.4 + 0.45 * math.sin(passada * 3)
+        else:
+            a, cot = 0.04, 0.12
+        cotovelo = _ponta(ombro, a, braco)
+        mao = _ponta(cotovelo, a + cot, antebraco)
+        pele = PELE.darker(112) if longe else PELE
+        _membros(p, [(ombro, cotovelo, h * 0.05, pele), (cotovelo, mao, h * 0.046, pele)])
+        p.setPen(QPen(CONTORNO, 1.2))
+        p.setBrush(pele)
+        p.drawEllipse(mao, h * 0.027, h * 0.027)
+        # manga da camiseta
+        _membros(p, [(ombro, _ponta(ombro, a, braco * 0.35), h * 0.07, cor.darker(125) if longe else cor)])
+
+    desenhar_braco(passada + math.pi, True)
+    desenhar_perna(passada + math.pi, True)
+    # tronco: camiseta em forma de trapézio
+    p.save()
+    p.translate(quadril)
+    p.rotate(-math.degrees(inclina))
     corpo = QPainterPath()
-    topo = -h * 0.78
-    corpo.moveTo(-w / 2, 0)
-    corpo.lineTo(-w / 2, topo + w / 2)
-    corpo.arcTo(QRectF(-w / 2, topo, w, w), 180, -180)
-    corpo.lineTo(w / 2, 0)
+    corpo.moveTo(-h * 0.06, 0)
+    corpo.cubicTo(-h * 0.075, -tronco * 0.5, -h * 0.085, -tronco * 0.85, -h * 0.06, -tronco - h * 0.02)
+    corpo.lineTo(h * 0.045, -tronco - h * 0.02)
+    corpo.cubicTo(h * 0.085, -tronco * 0.75, h * 0.07, -tronco * 0.3, h * 0.065, 0)
     corpo.closeSubpath()
-    p.setPen(QPen(cor.darker(140), h * 0.025))
+    p.setPen(QPen(CONTORNO, 1.4))
     p.setBrush(cor)
     p.drawPath(corpo)
-    # almofadas da porta
+    # faixa lateral e número
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(alfa(QColor("white"), 0.16))
-    p.drawRoundedRect(QRectF(-w * 0.32, -h * 0.36, w * 0.64, h * 0.3), h * 0.03, h * 0.03)
-    # maçaneta
-    p.setBrush(OURO)
-    p.drawEllipse(QPointF(w * 0.3, -h * 0.4), h * 0.035, h * 0.035)
-    # olhos
-    oy = topo + w * 0.55
-    for lado in (-1, 1):
-        p.setBrush(QColor("white"))
-        p.drawEllipse(QPointF(lado * w * 0.17, oy), h * 0.065, h * 0.08)
-        p.setBrush(QColor("#1d2330"))
-        olhar = h * 0.022
-        p.drawEllipse(QPointF(lado * w * 0.17 + olhar, oy + h * 0.01), h * 0.035, h * 0.045)
-        p.setBrush(QColor("white"))
-        p.drawEllipse(QPointF(lado * w * 0.17 + olhar + h * 0.012, oy - h * 0.012), h * 0.012, h * 0.012)
-    # boca
-    p.setPen(QPen(QColor("#1d2330"), h * 0.02, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+    p.setBrush(cor.lighter(125))
+    p.drawRect(QRectF(-h * 0.012, -tronco, h * 0.014, tronco))
+    p.setBrush(QColor("#ffffff"))
+    num = QRectF(h * 0.012, -tronco * 0.68, h * 0.05, h * 0.06)
+    p.drawRoundedRect(num, 2, 2)
+    p.setPen(CONTORNO)
+    p.setFont(fonte(max(5.0, h * 0.026), QFont.Weight.Bold))
+    p.drawText(num, Qt.AlignmentFlag.AlignCenter, "7")
+    # calção
+    p.setPen(QPen(CONTORNO, 1.3))
+    p.setBrush(CALCAO)
+    p.drawRoundedRect(QRectF(-h * 0.065, -h * 0.03, h * 0.13, h * 0.06), h * 0.022, h * 0.022)
+    p.restore()
+    # pescoço e cabeça
+    nuca = _ponta(quadril, math.pi + inclina, tronco + h * 0.03)
+    centro = _ponta(quadril, math.pi + inclina * 0.7, tronco + h * 0.03 + cabeca * 0.95)
+    _membros(p, [(ombro, nuca, h * 0.045, PELE)])
+    p.save()
+    p.translate(centro)
+    p.rotate(math.degrees(inclina) * 0.5)
+    k = cabeca
+    rosto = QPainterPath()
+    rosto.addEllipse(QPointF(0, 0), k * 0.92, k)
+    nariz = QPainterPath()
+    nariz.moveTo(k * 0.8, -k * 0.15)
+    nariz.quadTo(k * 1.12, k * 0.12, k * 0.82, k * 0.22)
+    nariz.closeSubpath()
+    queixo = QPainterPath()
+    queixo.addEllipse(QPointF(k * 0.35, k * 0.55), k * 0.5, k * 0.42)
+    cab = rosto.united(nariz).united(queixo)
+    p.setPen(QPen(CONTORNO, 1.4))
+    p.setBrush(PELE)
+    p.drawPath(cab)
+    # cabelo
+    cabelo = QPainterPath()
+    cabelo.addEllipse(QPointF(-k * 0.12, -k * 0.28), k * 0.92, k * 0.8)
+    corte = QPainterPath()
+    corte.addRect(QRectF(k * 0.05, -k * 0.38, k * 1.2, k * 1.6))
+    corte2 = QPainterPath()
+    corte2.addRect(QRectF(-k * 0.3, k * 0.02, k * 1.6, k * 1.4))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(CABELO)
+    p.drawPath(cabelo.subtracted(corte).subtracted(corte2).intersected(cab.united(cabelo)))
+    p.drawPath(cabelo.intersected(QPainterPath(QPointF(0, 0))) if False else QPainterPath())
+    # faixa na testa (com as pontas voando)
+    p.setBrush(cor.lighter(110))
+    p.setPen(QPen(CONTORNO, 1))
+    vento = math.sin(passada * 2.2) * k * 0.18 if correndo else 0.0
+    faixa = QPainterPath()
+    faixa.addRoundedRect(QRectF(-k * 0.95, -k * 0.56, k * 1.85, k * 0.3), 2, 2)
+    pontas = QPainterPath()
+    pontas.moveTo(-k * 0.85, -k * 0.5)
+    pontas.lineTo(-k * 1.75, -k * 0.62 + vento)
+    pontas.lineTo(-k * 1.6, -k * 0.28 + vento * 1.3)
+    pontas.lineTo(-k * 0.85, -k * 0.3)
+    pontas.closeSubpath()
+    p.drawPath(faixa.united(pontas).intersected(cab.united(pontas)))
+    # orelha, olho, sobrancelha e boca
+    p.setPen(QPen(CONTORNO, 1))
+    p.setBrush(PELE.darker(108))
+    p.drawEllipse(QPointF(-k * 0.12, k * 0.05), k * 0.16, k * 0.22)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(CONTORNO)
+    p.drawEllipse(QPointF(k * 0.5, -k * 0.02), k * 0.09, k * 0.13)
+    p.setPen(QPen(CONTORNO, max(1.0, h * 0.007), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
     p.setBrush(Qt.BrushStyle.NoBrush)
-    boca = QRectF(-w * 0.12, oy + h * 0.06, w * 0.24, h * 0.08)
-    if tropeco > 0.3 or not feliz:
-        p.drawArc(boca.translated(0, h * 0.05), 20 * 16, 140 * 16)
+    if tropeco > 0.3:
+        p.drawLine(QPointF(k * 0.3, -k * 0.24), QPointF(k * 0.7, -k * 0.16))
+        p.drawArc(QRectF(k * 0.42, k * 0.42, k * 0.36, k * 0.22), 20 * 16, 140 * 16)
     else:
-        p.drawArc(boca, 200 * 16, 140 * 16)
-    # braços
-    braco = QPen(cor.darker(160), h * 0.045, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-    p.setPen(braco)
-    for lado, fase in ((-1, math.pi), (1, 0.0)):
-        a = math.sin(passada + fase) * (0.9 if correndo else 0.2)
-        ombro = QPointF(lado * w * 0.5, -h * 0.4)
-        mao = QPointF(ombro.x() + lado * h * 0.05 + math.sin(a) * h * 0.12, ombro.y() + h * 0.14 - abs(math.sin(a)) * h * 0.04)
-        p.drawLine(ombro, mao)
+        p.drawLine(QPointF(k * 0.32, -k * 0.22), QPointF(k * 0.68, -k * 0.24))
+        p.drawArc(QRectF(k * 0.38, k * 0.22, k * 0.42, k * 0.32), 200 * 16, 120 * 16)
+    p.restore()
+    desenhar_perna(passada, False)
+    desenhar_braco(passada, False)
     p.restore()

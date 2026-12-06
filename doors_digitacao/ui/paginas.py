@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLa
 from .. import jogo, licoes, teclado
 from ..licoes import LICOES
 from .componentes import Anel, Barra, Cartao, CartaoClicavel, Fluxo, Numero, rotulo, titulo_pagina
-from .estilo import Cores, alfa, cadeado, caixa, estrela, estrelas, fonte, mix, pintor, porti
+from .estilo import Cores, alfa, cadeado, caixa, corredor, estrela, estrelas, fonte, mix, pintor
 from .jogo_tela import FRUTAS, TelaJogo
 from .teclado_tela import TecladoTela
 from .treino import DURACOES, TelaTreino
@@ -69,7 +69,7 @@ class Pagina(QWidget):
 # ---------------------------------------------------------------------------------------- início
 
 class Boas(QWidget):
-    """Faixa de boas-vindas: degradê na cor de destaque com o Porti."""
+    """Faixa de boas-vindas: degradê na cor de destaque com o atleta correndo."""
 
     def __init__(self, titulo, texto, parent=None):
         super().__init__(parent)
@@ -126,9 +126,10 @@ class Boas(QWidget):
             p.setPen(alfa(QColor("white"), 0.85))
             p.drawText(q, Qt.AlignmentFlag.AlignCenter, ch)
             p.setPen(Qt.PenStyle.NoPen)
-        # o Porti acenando
-        cor = mix(c.destaque, QColor("white"), 0.25)
-        porti(p, QPointF(r.width() * 0.9, r.height() - 22), r.height() * 0.62, cor, self.fase * 2.2, correndo=False)
+        # o atleta correndo no lugar, com uma pista embaixo
+        p.setBrush(alfa(QColor("white"), 0.16))
+        p.drawRoundedRect(QRectF(r.width() * 0.8, r.height() - 26, r.width() * 0.17, 6), 3, 3)
+        corredor(p, QPointF(r.width() * 0.885, r.height() - 22), r.height() * 0.78, c.destaque.darker(160), self.fase * 2.4)
 
 
 class PaginaInicio(Pagina):
@@ -196,7 +197,7 @@ class PaginaInicio(Pagina):
         atalhos.setSpacing(12)
         for titulo, sub, icone, destino in (
             ("Teste de velocidade", "Textos em português, com acentos. Quantas palavras por minuto você digita?", "chronometer", "teste"),
-            ("Jogos", "Chuva de palavras, Fatiar palavras e a Corrida do Porti.", "applications-games", "jogos"),
+            ("Jogos", "Chuva de palavras, Fatiar palavras e a Corrida contra o relógio.", "applications-games", "jogos"),
             ("Seu progresso", "Estrelas, níveis e a evolução da sua velocidade.", "office-chart-line", "progresso"),
         ):
             atalhos.addWidget(Atalho(titulo, sub, icone, lambda d=destino: self.ir(d, None)), 1)
@@ -592,7 +593,7 @@ def desenhar_capa(p, r, modo, c, fase):
             for k in range(2):
                 p.setBrush(QColor("#222") if (i + k) % 2 else QColor("white"))
                 p.drawRect(QRectF(fx + 3 + i * 7, chao - 50 + k * 7, 7, 7))
-        porti(p, QPointF(r.left() + r.width() * 0.35, chao + 16), r.height() * 0.5, c.destaque, fase * 3)
+        corredor(p, QPointF(r.left() + r.width() * 0.35, chao + 18), r.height() * 0.62, c.destaque, fase * 3)
     p.restore()
 
 

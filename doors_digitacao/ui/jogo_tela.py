@@ -1,4 +1,4 @@
-"""Desenho e tela dos jogos: Chuva de palavras, Fatiar palavras e Corrida do Porti."""
+"""Desenho e tela dos jogos: Chuva de palavras, Fatiar palavras e Corrida contra o relógio."""
 
 import math
 import time
@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QToolButton, 
 from .. import jogo
 from ..som import CALMA, CONCLUSAO, ERRO, ESPACO, JOGO, PALAVRA, TECLA, VIDA
 from .componentes import rotulo
-from .estilo import OURO, Cores, alfa, estrela, fonte, mix, pintor, porti
+from .estilo import OURO, Cores, alfa, corredor, estrela, fonte, mix, pintor
 
 SONS = {jogo.TECLA: TECLA, jogo.ESPACO: ESPACO, jogo.ERRO: ERRO, jogo.PALAVRA: PALAVRA, jogo.VIDA: VIDA,
         jogo.PERDEU: VIDA, jogo.VENCEU: CONCLUSAO, jogo.BRINDE: PALAVRA}
@@ -349,7 +349,7 @@ class Tela(QWidget):
         g.setColorAt(1, QColor("#f2fbff"))
         p.fillRect(QRectF(0, 0, W, H), g)
         chao_y = H * 0.66
-        # a câmera segue o Porti: o mundo inteiro tem 4 telas de largura
+        # a câmera segue o atleta: o mundo inteiro tem 4 telas de largura
         mundo = W * 4
         cam = j.mostrado * (mundo - W * 0.7)
         p.setPen(Qt.PenStyle.NoPen)
@@ -416,13 +416,13 @@ class Tela(QWidget):
         # fantasma (ritmo da meta)
         gx = x_de(j.fantasma())
         p.setOpacity(0.28)
-        porti(p, QPointF(gx, pista.center().y() - 4), H * 0.17, QColor("#8090a8"), j.tempo * 9, j.estado == jogo.JOGANDO)
+        corredor(p, QPointF(gx, pista.center().y() - 2), H * 0.24, QColor("#8090a8"), j.tempo * 8, j.estado == jogo.JOGANDO)
         p.setOpacity(1.0)
-        # o Porti
+        # o atleta
         px = x_de(j.mostrado)
         venceu = j.estado == jogo.VENCEU_E
-        porti(p, QPointF(px, pista.center().y() + 6), H * 0.22, c.destaque, j.passada,
-              correndo=j.estado == jogo.JOGANDO or venceu, tropeco=j.tropeco, feliz=j.estado != jogo.PERDEU_E)
+        corredor(p, QPointF(px, pista.center().y() + 8), H * 0.3, c.destaque, j.passada,
+                 correndo=j.estado == jogo.JOGANDO or venceu, tropeco=j.tropeco)
         # poeira
         if j.estado == jogo.JOGANDO and abs(j.progresso() - j.mostrado) > 0.001:
             p.setPen(Qt.PenStyle.NoPen)

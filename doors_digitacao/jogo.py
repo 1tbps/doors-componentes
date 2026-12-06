@@ -2,7 +2,7 @@
 
 - Chuva de palavras: as palavras caem; digite antes que cheguem ao chão.
 - Fatiar palavras: as palavras são lançadas para o alto; digite para cortá-las no ar.
-- Corrida: o Porti (a portinha do Doors) corre enquanto você digita; chegue antes do relógio.
+- Corrida contra o relógio: o atleta corre enquanto você digita; chegue antes do tempo.
 """
 
 from dataclasses import dataclass
@@ -63,16 +63,16 @@ FASES = {
         Fase("Centro da cidade", "Acentos e ç · meta 16 PPM", Tipo(min=2, max=9, acentos=TANTO), 16, 170, 1, 0),
         Fase("Subida da serra", "Frases · meta 20 PPM", Tipo(frases=True), 20, 200, 1, 0),
         Fase("Estrada longa", "Frases · meta 25 PPM", Tipo(frases=True), 25, 260, 1, 0),
-        Fase("Contra o relógio", "Frases · meta 32 PPM", Tipo(frases=True), 32, 320, 1, 0),
+        Fase("Sprint final", "Frases · meta 32 PPM", Tipo(frases=True), 32, 320, 1, 0),
     ],
 }
 
-NOMES_MODOS = {CHUVA: "Chuva de palavras", FATIAR: "Fatiar palavras", CORRIDA: "Corrida do Porti"}
+NOMES_MODOS = {CHUVA: "Chuva de palavras", FATIAR: "Fatiar palavras", CORRIDA: "Corrida contra o relógio"}
 
 DESCRICOES_MODOS = {
     CHUVA: "As palavras caem do céu. Digite cada uma antes que chegue ao chão.",
     FATIAR: "As palavras são lançadas para o alto. Digite para cortá-las antes que caiam de volta.",
-    CORRIDA: "O Porti corre enquanto você digita. Chegue à bandeira antes que o relógio zere. "
+    CORRIDA: "O atleta corre enquanto você digita. Chegue à bandeira antes que o relógio zere. "
              "Palavras-brinde valem segundos extras se você digitar sem errar.",
 }
 
@@ -428,7 +428,7 @@ class Fatiar(Chuva):
 
 
 class Corrida(_Base):
-    """Corrida do Porti: cada caractere certo faz o Porti correr; chegue antes do tempo.
+    """Corrida contra o relógio: cada caractere certo faz o atleta correr; chegue antes do tempo.
     O fantasma mostra o ritmo da meta."""
     modo = CORRIDA
 
