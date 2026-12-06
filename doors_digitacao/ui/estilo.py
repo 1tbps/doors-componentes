@@ -4,7 +4,7 @@ a cor de destaque das Configurações do KDE é a cor principal do app."""
 import math
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPainter, QPainterPath, QPalette, QPen, QRadialGradient
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPainter, QPainterPath, QPalette, QPen, QRadialGradient, QTransform
 from PyQt6.QtWidgets import QApplication
 
 # cores fixas do Breeze (positivo, negativo, neutro) e o dourado das estrelas
@@ -365,22 +365,28 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawPath(s_cam)
 
-    def punho(mao, cotovelo, pele, sombra, longe):
-        """Mão fechada com dedos e polegar, alinhada com o antebraço."""
-        p.save()
-        p.translate(mao)
+    def transf_mao(mao, cotovelo):
+        """Sistema da mão: x ao longo do antebraço, polegar sempre para o lado de cima."""
         ang = math.degrees(math.atan2(mao.y() - cotovelo.y(), mao.x() - cotovelo.x()))
-        p.rotate(ang)
-        # o polegar fica sempre do lado de cima da tela
+        m = QTransform()
+        m.translate(mao.x(), mao.y())
+        m.rotate(ang)
         if math.cos(math.radians(ang)) < 0:
-            p.scale(1, -1)
-        p.scale(h, h)
+            m.scale(1, -1)
+        m.scale(h, h)
+        return m
+
+    def costas_mao():
+        cam = QPainterPath()
+        cam.addRoundedRect(QRectF(-0.03, -0.027, 0.054, 0.056), 0.012, 0.012)
+        return cam
+
+    def punho(mao, cotovelo, pele, sombra, longe):
+        """Dedos e polegar da mão fechada (a mão em si já foi pintada junto com o braço)."""
+        p.save()
+        p.setTransform(transf_mao(mao, cotovelo), True)
         t = tr / h
         caneta = QPen(CONTORNO, t, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
-        # costas da mão (quadrada, cantos pouco arredondados)
-        mao_cam = QPainterPath()
-        mao_cam.addRoundedRect(QRectF(-0.03, -0.027, 0.054, 0.056), 0.012, 0.012)
-        _pintar(p, mao_cam, pele, sombra, (0.008, 0.008), t)
         if longe:
             # mão esquerda (atrás do corpo): vemos a palma, com as pontas dos quatro dedos
             # dobrados e o polegar atravessando por cima deles
@@ -422,12 +428,10 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
                 y0 = -0.028 + i * 0.0142
                 cont.cubicTo(0.04, y0 - 0.002, 0.04, y0 + 0.0162, 0.028, y0 + 0.0142)
             p.drawPath(cont)
-            # dobras dos dedos e tendões nas costas da mão
+            # dobras entre os dedos
             for i in range(1, 4):
                 y = -0.028 + i * 0.0142
                 _risco(p, CONTORNO, t * 0.6, QPointF(0.026, y), QPointF(0.031, y))
-            _risco(p, PELE_SOMBRA, t * 0.8, QPointF(-0.018, -0.006), QPointF(0.004, -0.008))
-            _risco(p, PELE_SOMBRA, t * 0.8, QPointF(-0.018, 0.008), QPointF(0.004, 0.008))
             pol = QPainterPath()
             pol.moveTo(-0.02, -0.026)
             pol.cubicTo(-0.008, -0.038, 0.014, -0.038, 0.02, -0.03)
@@ -459,6 +463,8 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
             (1, 0.0, h * 0.03, h * 0.031),
             (1, 0.35, h * 0.034, h * 0.036),
             (1, 1.0, h * 0.024, h * 0.024)))
+        # a mão faz parte do mesmo contorno do braço: sem risco no pulso
+        cam = cam.united(transf_mao(mao, cotovelo).map(costas_mao())).simplified()
         _pintar(p, cam, pele, sombra, luz, tr)
         if not longe:
             _risco(p, PELE_BRILHO, tr * 1.3, _entre(ombro, cotovelo, 0.15, -h * 0.03, n1),
