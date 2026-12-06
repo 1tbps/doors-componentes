@@ -66,8 +66,11 @@ cima = max(cy - y0 for _, _, _, y0, _, _, cy in saida)
 baixo = max(y1 - cy for _, _, _, _, y1, _, cy in saida)
 W, H = int(esq + dir_) + 4, int(cima + baixo) + 4
 print("tela", W, H, "chão em y =", int(cima) + 2)
-# ordem do ciclo: apoio, apoio, joelho alto, voo, apoio, joelho, joelho, voo
-ORDEM = [5, 6, 4, 1, 3, 8, 7, 2]
+# ordem do ciclo (quadros numerados como na folha, da esquerda para a direita, linha a linha):
+# passo 1: pé chega à frente (2), amortece (3), perna de apoio embaixo do corpo (5),
+#          empurra o chão com o joelho da outra subindo (4), voo (7);
+# passo 2: pé chega à frente (1), apoio (6), empurra (8) e volta ao começo.
+ORDEM = [2, 3, 5, 4, 7, 1, 6, 8]
 CABECA_X = 250  # todas as cabeças na mesma coluna: o corpo não "anda" no lugar
 for k, i in enumerate(ORDEM):
     rgba, x0, x1, y0, y1, cx, cy = saida[i - 1]
