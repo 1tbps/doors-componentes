@@ -122,6 +122,34 @@ for k in range(N):
         q[contorno_corpo & nd.binary_dilation(mb, iterations=1), :3] = 35
     quadros.append(q.astype(np.uint8))
     roupas.append(r.astype(np.uint8))
+# No primeiro passo o boneco do GIF afunda a cabeça nos ombros (pescoço mais curto que
+# no segundo passo), o que dá um tranco no laço. Levantamos a cabeça desses quadros até a
+# altura do mesmo ponto do segundo passo, esticando o pescoço (deformação suave).
+def topo(img):
+    return np.nonzero(img[..., 3] > 127)[0].min()
+
+
+def levantar_cabeca(img, d):
+    a = img[..., 3] > 127
+    t = topo(img)
+    xs_cab = np.nonzero(a[t:t + 14].any(0))[0]  # só a cabeça, acima do punho
+    x0, x1 = xs_cab.min() - 4, xs_cab.max() + 4
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    wy = np.clip((t + 34 - yy) / 16, 0, 1)  # 1 até o queixo, 0 no ombro
+    wx = np.clip(1 - np.maximum(x0 - xx, xx - x1) / 8, 0, 1)
+    dy = d * wy * wx
+    return np.dstack([nd.map_coordinates(img[..., c], [yy + dy, xx], order=1, mode="constant")
+                      for c in range(4)])
+
+
+METADE = N // 2
+alt = np.array([topo(quadros[k]) - topo(quadros[k + METADE]) for k in range(METADE)], float)
+alt = np.maximum(np.convolve(np.concatenate([alt[:1], alt, alt[-1:]]), [0.25, 0.5, 0.25], "valid"), 0)
+print("cabeça levantada (px)", np.round(alt, 1))
+for k in range(METADE):
+    if alt[k] > 0.5:
+        quadros[k] = np.clip(levantar_cabeca(quadros[k].astype(float), alt[k]), 0, 255).astype(np.uint8)
+        roupas[k] = np.clip(levantar_cabeca(roupas[k].astype(float), alt[k]), 0, 255).astype(np.uint8)
 # chão = pé mais baixo de todos os quadros; cabeça = média do topo
 chao = max(np.nonzero(q[..., 3] > 0)[0].max() for q in quadros)
 cab = np.mean([np.nonzero(q[..., 3] > 0)[1][np.nonzero(q[..., 3] > 0)[0] < np.nonzero(q[..., 3] > 0)[0].min() + 20].mean() for q in quadros])
