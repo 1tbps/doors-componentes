@@ -12,9 +12,10 @@ doors-digitacao (0.4.0~dev1) stonking; urgency=medium
     corre enquanto você digita; palavras-brinde difíceis dão segundos extras).
   * Música das lições: "Coffee Ring Notebook" (Open Lo-Fi, CC0). Músicas
     niveladas para ficar baixinhas, mas audíveis.
-  * Atleta da corrida desenhado pelo Fernando (7 quadros, gerados no Gemini),
-    com a regata na cor de destaque, sombra no chão e o "fantasma" do ritmo
-    da meta nos mesmos quadros, em cinza.
+  * Atleta da corrida com movimento realista: 12 quadros do GIF "American
+    flag man running" (DEZYNE_3D, Pixabay, Licença de Conteúdo do Pixabay),
+    virado para a direita, sem a bandeira, na cor de destaque, com sombra no
+    chão; o "fantasma" do ritmo da meta usa os mesmos quadros, em cinza.
   * O progresso salvo pela versão GTK continua valendo.
 
  -- Doors OS Project <noreply@doors-os.invalid>  Sun, 06 Dec 2026 08:00:00 -0300

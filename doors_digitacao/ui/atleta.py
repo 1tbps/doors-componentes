@@ -1,6 +1,10 @@
-"""O atleta da Corrida contra o relógio: 7 quadros de um ciclo de corrida, desenhados pelo Fernando
-(data/atleta, recortados por ferramentas/recortar-atleta.py). A regata e as faixas,
-vermelhas no desenho, são pintadas com a cor de destaque do KDE."""
+"""O atleta da Corrida contra o relógio: quadros de corrida em data/atleta.
+
+Hoje: 12 quadros (um passo) do GIF "American flag man running" do Pixabay (Licença de
+Conteúdo do Pixabay), virados para a direita e sem a bandeira, gerados por
+ferramentas/atleta-pixabay.py. As partes em roupa-N.png são pintadas com a cor de
+destaque do KDE. O arquivo `ancora` diz onde ficam a cabeça e o chão no quadro e
+quantos passos os quadros cobrem."""
 
 import math
 import os
@@ -16,6 +20,7 @@ _PASTAS = [
     os.path.join(os.path.dirname(__file__), "..", "..", "data", "atleta"),  # desenvolvimento
 ]
 _imagens = None
+_ancora = {"cabeca_x": 250.0, "chao_y": 400.0, "passos": 2.0}
 _cache = {}
 
 
@@ -30,6 +35,13 @@ def _carregar():
                     _imagens.append((QImage(os.path.join(pasta, f"correndo-{i}.png")),
                                      QImage(os.path.join(pasta, f"roupa-{i}.png"))))
                     i += 1
+                arq = os.path.join(pasta, "ancora")
+                if os.path.exists(arq):
+                    with open(arq) as f:
+                        for linha in f:
+                            k, _, v = linha.strip().partition("=")
+                            if k in _ancora:
+                                _ancora[k] = float(v)
                 break
     return _imagens
 
@@ -70,7 +82,7 @@ def desenhar(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, fant
         return False
     if correndo:
         n = len(imgs)
-        i = int(math.floor(passada / (2 * math.pi) * n)) % n
+        i = int(math.floor(passada / (2 * math.pi) * (2 / _ancora["passos"]) * n)) % n
     else:
         i = 0
     img = _quadro(i, cor, fantasma)
@@ -84,8 +96,7 @@ def desenhar(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, fant
     p.translate(chao)
     if tropeco > 0:
         p.rotate(tropeco * 14)  # tropeçou: tomba para a frente
-    # a cabeça fica a 250/358 da largura; o chão, a 400/403 da altura
-    p.drawImage(QRectF(-w * 250 / 358 + w * 0.08, -h * 400 / 403, w, h), img)
+    p.drawImage(QRectF(-_ancora["cabeca_x"] * esc + w * 0.08, -_ancora["chao_y"] * esc, w, h), img)
     p.restore()
     return True
 
