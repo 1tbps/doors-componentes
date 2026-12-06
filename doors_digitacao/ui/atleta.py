@@ -1,4 +1,4 @@
-"""O atleta da Corrida contra o relógio: quadros de um passo, desenhados pelo Fernando
+"""O atleta da Corrida contra o relógio: 7 quadros de um ciclo de corrida, desenhados pelo Fernando
 (data/atleta, recortados por ferramentas/recortar-atleta.py). A regata e as faixas,
 vermelhas no desenho, são pintadas com a cor de destaque do KDE."""
 
@@ -64,13 +64,13 @@ def _quadro(i, cor, fantasma):
 
 def desenhar(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, fantasma=False, opacidade=1.0):
     """Desenha o atleta com os pés em `chao` (x = linha da cabeça), `altura` px de altura.
-    passada = fase da corrida em radianos (2π = dois passos; os quadros são de um passo só)."""
+    passada = fase da corrida em radianos (2π = um ciclo completo, dois passos)."""
     imgs = _carregar()
     if not imgs:
         return False
     if correndo:
         n = len(imgs)
-        i = int(math.floor(passada / math.pi * n)) % n
+        i = int(math.floor(passada / (2 * math.pi) * n)) % n
     else:
         i = 0
     img = _quadro(i, cor, fantasma)

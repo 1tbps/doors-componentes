@@ -66,10 +66,10 @@ cima = max(cy - y0 for _, _, _, y0, _, _, cy in saida)
 baixo = max(y1 - cy for _, _, _, _, y1, _, cy in saida)
 W, H = int(esq + dir_) + 4, int(cima + baixo) + 4
 print("tela", W, H, "chão em y =", int(cima) + 2)
-# A folha tem 8 quadros, mas os braços ficam iguais em todos (só as pernas trocam),
-# então o ciclo usa UM passo, que se repete. Ordem escolhida pelo Fernando:
-# 1, 5, 3, 8, 7 (quadros numerados como na folha, da esquerda para a direita, linha a linha).
-ORDEM = [int(n) for n in os.environ.get("ORDEM", "1,5,3,8,7").split(",")]
+# Ordem do ciclo escolhida pelo Fernando (GIF "corrida_7quadros" que ele montou), com os
+# quadros numerados como na folha, da esquerda para a direita, linha a linha. O quadro 2
+# da folha não entra. Os 7 quadros formam o ciclo completo (dois passos).
+ORDEM = [int(n) for n in os.environ.get("ORDEM", "1,8,5,7,3,6,4").split(",")]
 CABECA_X = 250  # cabeça sempre na mesma coluna: o corpo não "anda" no lugar
 
 
