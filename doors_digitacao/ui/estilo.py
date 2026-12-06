@@ -345,8 +345,8 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
             (1, 0.3, h * 0.05, h * 0.036),
             (1, 0.7, h * 0.03, h * 0.03),
             (1, 1.0, h * 0.023, h * 0.025)))
-        tenis(tornozelo, ang, longe)
         _pintar(p, cam, pele, sombra, luz, tr)
+        tenis(tornozelo, ang, longe)  # por cima: o tornozelo fica dentro do tênis
         if not longe:
             _risco(p, PELE_BRILHO, tr * 1.3, _entre(joelho, tornozelo, 0.25, -h * 0.018, n2),
                    _entre(joelho, tornozelo, 0.45, -h * 0.022, n2), _entre(joelho, tornozelo, 0.65, -h * 0.016, n2))
