@@ -2,15 +2,16 @@
 https://pixabay.com/pt/gifs/americano-bandeira-eua-n%C3%B3s-esporte-4438/, Licença de
 Conteúdo do Pixabay: uso livre, inclusive modificado, sem exigir crédito).
 
-O que muda em relação ao original: usamos 12 quadros (um passo, quadros 186 a 197 do
-GIF), viramos para a direita, trocamos a roupa da bandeira por uma cor lisa (o app
-pinta com a cor de destaque do KDE) e pomos um contorno escuro fino. Na câmera do GIF
-o outro braço fica escondido atrás do corpo; desenhamos esse braço (o de trás, mais
-escuro), balançando para trás, para o atleta não parecer ter um braço só.
+O que muda em relação ao original: usamos 24 quadros (o ciclo completo, dois passos,
+quadros 175 a 198 do GIF), viramos para a direita, trocamos a roupa da bandeira por uma
+cor lisa (o app pinta com a cor de destaque do KDE) e pomos um contorno escuro fino.
+No segundo passo a câmera do GIF esconde o braço que vai para trás; desenhamos esse
+braço (mais escuro), balançando no sentido oposto ao da frente.
 
-Entrada: uma pasta com branco.png e preto.png, os 12 quadros lado a lado (6 colunas x
-2 linhas de 204x250 px, recortados na caixa x 154-357, y 21-270 do GIF) sobre fundo
-branco e sobre fundo preto; a diferença entre os dois dá a transparência.
+Entrada: uma pasta com branco-0.png/preto-0.png (quadros 1 a 12) e branco-1.png/
+preto-1.png (13 a 24): 6 colunas x 2 linhas de 204x250 px, recortados na caixa
+x 154-357, y 21-270 do GIF, sobre fundo branco e sobre fundo preto; a diferença entre
+os dois dá a transparência.
 
 Uso: python3 ferramentas/atleta-pixabay.py PASTA data/atleta
 Precisa de numpy, scipy e Pillow (só para quem desenvolve; o app não usa).
@@ -19,13 +20,16 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 src, dst = sys.argv[1], sys.argv[2]
-W, H, COLS, N = 204, 250, 6, 12
-B = np.asarray(Image.open(os.path.join(src, "branco.png")).convert("RGB")).astype(float)
-P = np.asarray(Image.open(os.path.join(src, "preto.png")).convert("RGB")).astype(float)
+W, H, COLS, N = 204, 250, 6, 24
+# as duas páginas, uma embaixo da outra: vira uma grade de 6 x 4
+B = np.concatenate([np.asarray(Image.open(os.path.join(src, f"branco-{i}.png")).convert("RGB"))[:2 * H]
+                    for i in (0, 1)]).astype(float)
+P = np.concatenate([np.asarray(Image.open(os.path.join(src, f"preto-{i}.png")).convert("RGB"))[:2 * H]
+                    for i in (0, 1)]).astype(float)
 alfa = (1 - np.clip((B - P).mean(2) / 255, 0, 1)) > 0.5
 L = P.mean(2)
 # sombreamento sem as listras da bandeira: desfoque que só considera o corpo
@@ -36,9 +40,6 @@ som = np.clip((som - v.min()) / (np.percentile(v, 99) - v.min()), 0, 1)
 cinza = 70 + 185 * som
 # contorno escuro fino em volta do corpo
 borda = alfa & ~nd.binary_erosion(alfa, iterations=1)
-from PIL import ImageDraw
-
-
 def balanco_do_braco(mascaras):
     """Altura do punho da frente em cada quadro (0 a 1), suavizada e circular."""
     angs = []
@@ -54,7 +55,7 @@ def balanco_do_braco(mascaras):
     angs = np.array(angs)
     ext = np.concatenate([angs[-1:], angs, angs[:1]])
     angs = (ext[:-2] + 2 * ext[1:-1] + ext[2:]) / 4
-    return (angs - angs.min()) / (angs.max() - angs.min())
+    return angs
 
 
 def braco_de_tras(a, k):
@@ -90,6 +91,9 @@ def braco_de_tras(a, k):
 
 BALANCO = balanco_do_braco([alfa[(k // COLS) * H:(k // COLS) * H + H, (k % COLS) * W:(k % COLS) * W + W][:, ::-1]
                             for k in range(N)])
+# normaliza no segundo passo, o único em que o braço de trás é desenhado
+seg = BALANCO[N // 2:]
+BALANCO = np.clip((BALANCO - seg.min()) / (seg.max() - seg.min()), 0, 1)
 print("balanço do braço", np.round(BALANCO, 2))
 quadros, roupas = [], []
 for k in range(N):
@@ -103,18 +107,19 @@ for k in range(N):
     q = np.dstack([g, g, g, a * 255.0])
     q = np.ascontiguousarray(q[:, ::-1])  # virado para a direita
     r = np.ascontiguousarray(r[:, ::-1])
-    ab = a[:, ::-1]
-    mb, cb = braco_de_tras(ab, k)
-    atras = mb & ~ab  # só a parte que aparece por trás do corpo
-    contorno_corpo = ab & ~nd.binary_erosion(ab, iterations=1)
-    for img, tom_braco, tom_cont in ((q, 120, 35), (r, 120, None)):
-        img[atras, :3] = tom_braco
-        img[atras, 3] = 255
-        if tom_cont is not None:
-            img[cb & ~ab, :3] = tom_cont
-    r[cb & ~ab, 3] = 0
-    # o contorno do corpo continua por cima do braço
-    q[contorno_corpo & nd.binary_dilation(mb, iterations=1), :3] = 35
+    if k >= N // 2:  # no segundo passo o outro braço some atrás do corpo: desenhamos
+        ab = a[:, ::-1]
+        mb, cb = braco_de_tras(ab, k)
+        atras = mb & ~ab  # só a parte que aparece por trás do corpo
+        contorno_corpo = ab & ~nd.binary_erosion(ab, iterations=1)
+        for img, tom_braco, tom_cont in ((q, 120, 35), (r, 120, None)):
+            img[atras, :3] = tom_braco
+            img[atras, 3] = 255
+            if tom_cont is not None:
+                img[cb & ~ab, :3] = tom_cont
+        r[cb & ~ab, 3] = 0
+        # o contorno do corpo continua por cima do braço
+        q[contorno_corpo & nd.binary_dilation(mb, iterations=1), :3] = 35
     quadros.append(q.astype(np.uint8))
     roupas.append(r.astype(np.uint8))
 # chão = pé mais baixo de todos os quadros; cabeça = média do topo
@@ -127,5 +132,5 @@ for k in range(N):
     Image.fromarray(roupas[k]).save(os.path.join(dst, f"roupa-{k + 1}.png"))
 with open(os.path.join(dst, "ancora"), "w") as f:
     # posição da cabeça e do chão no quadro; passos = quantos passos os quadros cobrem
-    f.write(f"cabeca_x={cab:.1f}\nchao_y={chao + 1}\npassos=1\n")
+    f.write(f"cabeca_x={cab:.1f}\nchao_y={chao + 1}\npassos=2\n")
 print("quadros", N, "chão", chao + 1, "cabeça", round(cab, 1))

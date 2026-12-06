@@ -11,7 +11,7 @@ Organização:
 - `doors_digitacao/` lógica sem interface (teclado, lições, motor, progresso, jogos, sons)
 - `doors_digitacao/ui/` telas em Qt; cores sempre lidas da paleta do KDE (`ui/estilo.py`)
 - `data/` atalho, ícone, sons e músicas (créditos em `data/sons/LEIA-ME`)
-- `data/atleta/` os quadros do atleta da corrida: 12 quadros (um passo) do GIF "American flag man running"
+- `data/atleta/` os quadros do atleta da corrida: 24 quadros (dois passos; no segundo, o braço de trás é desenhado, porque a câmera do GIF o esconde) do GIF "American flag man running"
   de DEZYNE_3D no Pixabay (https://pixabay.com/pt/gifs/americano-bandeira-eua-n%C3%B3s-esporte-4438/,
   Licença de Conteúdo do Pixabay), virados para a direita, sem a bandeira e com contorno.
   Gerados por `ferramentas/atleta-pixabay.py` (instruções no próprio arquivo). A cor vem da cor de destaque do KDE.
