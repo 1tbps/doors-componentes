@@ -380,25 +380,62 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
         mao_cam = QPainterPath()
         mao_cam.addRoundedRect(QRectF(-0.03, -0.027, 0.054, 0.056), 0.012, 0.012)
         _pintar(p, mao_cam, pele, sombra, (0.008, 0.008), t)
-        # quatro dedos dobrados, um sobre o outro, formando os nós do punho
-        for i in range(4):
-            dedo = QPainterPath()
-            dedo.addRoundedRect(QRectF(0.01, -0.026 + i * 0.0138, 0.03, 0.0148), 0.0072, 0.0072)
-            _pintar(p, dedo, pele, sombra, (0.0, -0.005), t * 0.85)
-        # polegar atravessando por cima dos dedos
-        pol = QPainterPath()
-        pol.moveTo(-0.016, -0.03)
-        pol.cubicTo(0.0, -0.036, 0.022, -0.03, 0.03, -0.018)
-        pol.cubicTo(0.034, -0.01, 0.026, -0.006, 0.018, -0.01)
-        pol.cubicTo(0.008, -0.014, -0.004, -0.016, -0.014, -0.014)
-        pol.closeSubpath()
-        p.setPen(caneta)
-        p.setBrush(pele)
-        p.drawPath(pol)
-        # unha do polegar
-        p.setPen(QPen(CONTORNO, t * 0.6))
-        p.setBrush(PELE_BRILHO)
-        p.drawEllipse(QPointF(0.024, -0.017), 0.005, 0.004)
+        if longe:
+            # mão esquerda (atrás do corpo): vemos a palma, com as pontas dos quatro dedos
+            # dobrados e o polegar atravessando por cima deles
+            for i in range(4):
+                dedo = QPainterPath()
+                dedo.addRoundedRect(QRectF(0.01, -0.026 + i * 0.0138, 0.03, 0.0148), 0.0072, 0.0072)
+                _pintar(p, dedo, pele, sombra, (0.0, -0.005), t * 0.85)
+            pol = QPainterPath()
+            pol.moveTo(-0.016, -0.03)
+            pol.cubicTo(0.0, -0.036, 0.022, -0.03, 0.03, -0.018)
+            pol.cubicTo(0.034, -0.01, 0.026, -0.006, 0.018, -0.01)
+            pol.cubicTo(0.008, -0.014, -0.004, -0.016, -0.014, -0.014)
+            pol.closeSubpath()
+            p.setPen(caneta)
+            p.setBrush(pele)
+            p.drawPath(pol)
+            p.setPen(QPen(CONTORNO, t * 0.6))
+            p.setBrush(PELE_BRILHO)
+            p.drawEllipse(QPointF(0.024, -0.017), 0.005, 0.004)
+        else:
+            # mão direita (do nosso lado): vemos as costas da mão, com os nós dos dedos
+            # na frente e só a lateral do polegar aparecendo em cima
+            nos = QPainterPath()
+            nos.moveTo(0.02, -0.028)
+            for i in range(4):
+                y0 = -0.028 + i * 0.0142
+                nos.cubicTo(0.04, y0 - 0.002, 0.04, y0 + 0.0162, 0.028, y0 + 0.0142)
+            nos.lineTo(0.004, 0.03)
+            nos.lineTo(0.004, -0.028)
+            nos.closeSubpath()
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(pele)
+            p.drawPath(nos)
+            p.setPen(caneta)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            cont = QPainterPath()
+            cont.moveTo(0.02, -0.028)
+            for i in range(4):
+                y0 = -0.028 + i * 0.0142
+                cont.cubicTo(0.04, y0 - 0.002, 0.04, y0 + 0.0162, 0.028, y0 + 0.0142)
+            p.drawPath(cont)
+            # dobras dos dedos e tendões nas costas da mão
+            for i in range(1, 4):
+                y = -0.028 + i * 0.0142
+                _risco(p, CONTORNO, t * 0.6, QPointF(0.026, y), QPointF(0.031, y))
+            _risco(p, PELE_SOMBRA, t * 0.8, QPointF(-0.018, -0.006), QPointF(0.004, -0.008))
+            _risco(p, PELE_SOMBRA, t * 0.8, QPointF(-0.018, 0.008), QPointF(0.004, 0.008))
+            pol = QPainterPath()
+            pol.moveTo(-0.02, -0.026)
+            pol.cubicTo(-0.008, -0.038, 0.014, -0.038, 0.02, -0.03)
+            pol.cubicTo(0.012, -0.026, -0.004, -0.024, -0.02, -0.026)
+            pol.closeSubpath()
+            p.setPen(caneta)
+            p.setBrush(pele)
+            p.drawPath(pol)
+            _risco(p, PELE_BRILHO, t, QPointF(-0.02, -0.016), QPointF(0.0, -0.019))
         p.restore()
 
     def desenhar_braco(fase, longe):
