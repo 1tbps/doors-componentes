@@ -258,6 +258,31 @@ def sombra_chao(p, chao, largura, forca=1.0):
     p.restore()
 
 
+def pose_perna(f):
+    """Corrida realista (sem exageros): ângulo da coxa (0 = para baixo, + = para a frente)
+    e dobra do joelho para a fase f. Passada curta, pé pousando embaixo do corpo e o
+    calcanhar subindo perto do bumbum logo depois de sair do chão."""
+    f = math.fmod(f, 2 * math.pi)
+    if f < 0:
+        f += 2 * math.pi
+    a_coxa = 0.42 * math.sin(f) + 0.06
+    if f < math.pi / 2 or f > 3 * math.pi / 2:
+        # balanço: a perna vem de trás para a frente, dobrando muito no começo
+        u = (math.fmod(f + math.pi / 2, 2 * math.pi)) / math.pi
+        dobra = 0.18 + 1.95 * math.sin(math.pi * u ** 0.6)
+    else:
+        # apoio: joelho quase esticado, amortecendo um pouco no meio
+        v = (f - math.pi / 2) / math.pi
+        dobra = 0.18 + 0.28 * math.sin(math.pi * v)
+    return a_coxa, dobra
+
+
+def pose_braco(f):
+    """Braço oposto à perna do mesmo lado, dobrado perto de 90°, junto do corpo."""
+    a = -0.5 * math.sin(f) + 0.05
+    return a, 1.55 + 0.25 * math.sin(f)
+
+
 def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acenando=False):
     """Atleta de perfil (virado para a direita), estilo desenho animado: contorno grosso,
     sombra e brilho. Regata branca, calção com faixa e tênis na cor de destaque.
@@ -274,11 +299,17 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     if correndo:
-        balanco = (1 - abs(math.sin(passada))) * h * 0.03
-        inclina = 0.26 - 0.45 * tropeco  # inclinado para a frente
+        # o pé mais baixo sempre no chão; o corpo sobe um pouco quando as pernas se abrem
+        alt = 0.0
+        for fs in (passada, passada + math.pi):
+            a_c, d = pose_perna(fs)
+            alt = max(alt, math.cos(a_c) * coxa + math.cos(a_c - d) * canela)
+        balanco = math.sin(passada) ** 2 * h * 0.014
+        inclina = 0.1 - 0.4 * tropeco  # quase reto
+        quadril = QPointF(chao.x(), chao.y() - alt - h * 0.035 - balanco)
     else:
         balanco, inclina = 0.0, 0.0
-    quadril = QPointF(chao.x(), chao.y() - (coxa + canela) * (0.9 if correndo else 0.99) - balanco)
+        quadril = QPointF(chao.x(), chao.y() - (coxa + canela) * 0.99)
     ombro = _ponta(quadril, math.pi - inclina, tronco)
     subida = balanco / (h * 0.03) if correndo else 0.0
     sombra_chao(p, QPointF(chao.x() + h * 0.03, chao.y() + h * 0.004), h * (0.42 - 0.06 * subida), 1.0 - 0.3 * subida)
@@ -288,8 +319,7 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
 
     def perna(fase, perto):
         if correndo:
-            a_coxa = 0.7 * math.sin(fase) + 0.12
-            dobra = 0.3 + 1.5 * max(0.0, math.cos(fase - 0.35)) ** 2 + 0.25 * max(0.0, -math.sin(fase))
+            a_coxa, dobra = pose_perna(fase)
         else:
             a_coxa, dobra = (0.04, 0.04) if perto else (-0.04, 0.02)
         joelho = _ponta(quadril, a_coxa, coxa)
@@ -445,9 +475,7 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
 
     def desenhar_braco(fase, longe):
         if correndo:
-            # braço da frente dobrado em 90°, o de trás mais esticado, como na corrida de verdade
-            a = -1.0 * math.sin(fase) + 0.1
-            cot = 1.0 + 0.7 * (a + 0.9) / 1.9
+            a, cot = pose_braco(fase)
         elif acenando and not longe:
             a = math.pi * 0.82
             cot = -0.4 + 0.45 * math.sin(passada * 3)
