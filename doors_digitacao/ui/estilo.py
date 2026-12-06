@@ -358,8 +358,9 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
         _pintar(p, s_cam, CALCAO.darker(118) if longe else CALCAO, CALCAO.darker(145), luz, tr)
         if not longe:
             # faixa curva na cor de destaque, como a da referência
-            _risco(p, cor, h * 0.02, _entre(quadril, fim, 0.05, h * 0.04, s_n),
-                   _entre(quadril, fim, 0.5, -h * 0.03, s_n), _entre(quadril, fim, 0.95, h * 0.0, s_n))
+            # (começa no meio da coxa, longe da mão que passa pelo quadril)
+            _risco(p, cor, h * 0.018, _entre(quadril, fim, 0.45, h * 0.045, s_n),
+                   _entre(quadril, fim, 0.8, h * 0.0, s_n), _entre(quadril, fim, 0.95, -h * 0.045, s_n))
             p.setPen(QPen(CONTORNO, tr, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawPath(s_cam)
