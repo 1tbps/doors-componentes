@@ -11,7 +11,8 @@ from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLa
 from .. import jogo, licoes, teclado
 from ..licoes import LICOES
 from .componentes import Anel, Barra, Cartao, CartaoClicavel, Fluxo, Numero, rotulo, titulo_pagina
-from .estilo import Cores, alfa, cadeado, caixa, corredor, estrela, estrelas, fonte, mix, pintor
+from .atleta import atleta
+from .estilo import Cores, alfa, cadeado, caixa, estrela, estrelas, fonte, mix, pintor
 from .jogo_tela import FRUTAS, TelaJogo
 from .teclado_tela import TecladoTela
 from .treino import DURACOES, TelaTreino
@@ -129,7 +130,7 @@ class Boas(QWidget):
         # o atleta correndo no lugar, com uma pista embaixo
         p.setBrush(alfa(QColor("white"), 0.16))
         p.drawRoundedRect(QRectF(r.width() * 0.8, r.height() - 26, r.width() * 0.17, 6), 3, 3)
-        corredor(p, QPointF(r.width() * 0.885, r.height() - 22), r.height() * 0.78, c.destaque.darker(160), self.fase * 2.4)
+        atleta(p, QPointF(r.width() * 0.885, r.height() - 22), r.height() * 0.8, c.destaque, self.fase * 2.4)
 
 
 class PaginaInicio(Pagina):
@@ -593,7 +594,7 @@ def desenhar_capa(p, r, modo, c, fase):
             for k in range(2):
                 p.setBrush(QColor("#222") if (i + k) % 2 else QColor("white"))
                 p.drawRect(QRectF(fx + 3 + i * 7, chao - 50 + k * 7, 7, 7))
-        corredor(p, QPointF(r.left() + r.width() * 0.35, chao + 18), r.height() * 0.62, c.destaque, fase * 3)
+        atleta(p, QPointF(r.left() + r.width() * 0.35, chao + 18), r.height() * 0.66, c.destaque, fase * 3)
     p.restore()
 
 

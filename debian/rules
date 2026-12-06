@@ -19,6 +19,8 @@ override_dh_auto_install:
 	install -D -m 644 data/org.doors.Digitacao.svg $(D)/usr/share/icons/hicolor/scalable/apps/org.doors.Digitacao.svg
 	install -d $(D)/usr/share/doors-digitacao/sons
 	install -m 644 data/sons/*.wav data/sons/*.ogg data/sons/LEIA-ME $(D)/usr/share/doors-digitacao/sons/
+	install -d $(D)/usr/share/doors-digitacao/atleta
+	install -m 644 data/atleta/*.png $(D)/usr/share/doors-digitacao/atleta/
 
 override_dh_python3:
 	dh_python3 /usr/share/doors-digitacao

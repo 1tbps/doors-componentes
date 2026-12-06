@@ -10,7 +10,8 @@ from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QToolButton, 
 from .. import jogo
 from ..som import CALMA, CONCLUSAO, ERRO, ESPACO, JOGO, PALAVRA, TECLA, VIDA
 from .componentes import rotulo
-from .estilo import OURO, Cores, alfa, corredor, estrela, fonte, mix, pintor
+from .atleta import atleta
+from .estilo import OURO, Cores, alfa, estrela, fonte, mix, pintor
 
 SONS = {jogo.TECLA: TECLA, jogo.ESPACO: ESPACO, jogo.ERRO: ERRO, jogo.PALAVRA: PALAVRA, jogo.VIDA: VIDA,
         jogo.PERDEU: VIDA, jogo.VENCEU: CONCLUSAO, jogo.BRINDE: PALAVRA}
@@ -416,12 +417,13 @@ class Tela(QWidget):
         # fantasma (ritmo da meta)
         gx = x_de(j.fantasma())
         p.setOpacity(0.28)
-        corredor(p, QPointF(gx, pista.center().y() - 2), H * 0.24, QColor("#8090a8"), j.tempo * 8, j.estado == jogo.JOGANDO)
+        atleta(p, QPointF(gx, pista.center().y() - 2), H * 0.26, QColor("#8090a8"), j.tempo * 8, j.estado == jogo.JOGANDO,
+               fantasma=True)
         p.setOpacity(1.0)
         # o atleta
         px = x_de(j.mostrado)
         venceu = j.estado == jogo.VENCEU_E
-        corredor(p, QPointF(px, pista.center().y() + 8), H * 0.3, c.destaque, j.passada,
+        atleta(p, QPointF(px, pista.center().y() + 8), H * 0.34, c.destaque, j.passada,
                  correndo=j.estado == jogo.JOGANDO or venceu, tropeco=j.tropeco)
         # poeira
         if j.estado == jogo.JOGANDO and abs(j.progresso() - j.mostrado) > 0.001:
