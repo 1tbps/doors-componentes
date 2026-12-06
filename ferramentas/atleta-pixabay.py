@@ -39,6 +39,24 @@ borda = alfa & ~nd.binary_erosion(alfa, iterations=1)
 from PIL import ImageDraw
 
 
+def balanco_do_braco(mascaras):
+    """Altura do punho da frente em cada quadro (0 a 1), suavizada e circular."""
+    angs = []
+    for a in mascaras:
+        ys, xs = np.nonzero(a)
+        topo = ys.min()
+        yo = topo + 46
+        xo = np.nonzero(a[yo])[0].min() + 15
+        reg = a[topo + 45:topo + 120]  # abaixo do queixo, para não pegar o rosto
+        yy, xx = np.nonzero(reg)
+        i = np.argmax(xx)
+        angs.append(np.arctan2(xx[i] - xo, yy[i] + topo + 45 - yo))
+    angs = np.array(angs)
+    ext = np.concatenate([angs[-1:], angs, angs[:1]])
+    angs = (ext[:-2] + 2 * ext[1:-1] + ext[2:]) / 4
+    return (angs - angs.min()) / (angs.max() - angs.min())
+
+
 def braco_de_tras(a, k):
     """Braço de trás (já virado para a direita), desenhado em 4x e reduzido (bordas suaves).
     Devolve a máscara do braço e a do contorno dele."""
@@ -46,9 +64,11 @@ def braco_de_tras(a, k):
     topo = ys.min()
     yo = topo + 46
     xo = np.nonzero(a[yo])[0].min() + 15  # ombro: um pouco para dentro das costas
-    fase = 2 * np.pi * k / N
-    ang = -1.15 - 0.15 * np.cos(fase)  # braço para trás (0 = para baixo, + = para a frente)
-    cot = 1.5 + 0.1 * np.cos(fase)   # cotovelo dobrado
+    # acompanha o braço da frente, no sentido oposto: quanto mais o punho da frente sobe,
+    # mais o de trás vai para trás (v = 0: punho da frente baixo; 1: lá em cima)
+    v = BALANCO[k]
+    ang = -0.3 - 1.0 * v  # 0 = para baixo, + = para a frente
+    cot = 1.25 + 0.45 * v  # cotovelo dobrado
     S = 4
     cot_xy = (xo + np.sin(ang) * 44, yo + np.cos(ang) * 44)
     mao = (cot_xy[0] + np.sin(ang + cot) * 40, cot_xy[1] + np.cos(ang + cot) * 40)
@@ -68,6 +88,9 @@ def braco_de_tras(a, k):
     return m, m & ~nd.binary_erosion(m, iterations=1)
 
 
+BALANCO = balanco_do_braco([alfa[(k // COLS) * H:(k // COLS) * H + H, (k % COLS) * W:(k % COLS) * W + W][:, ::-1]
+                            for k in range(N)])
+print("balanço do braço", np.round(BALANCO, 2))
 quadros, roupas = [], []
 for k in range(N):
     x0, y0 = (k % COLS) * W, (k // COLS) * H
