@@ -1,0 +1,37 @@
+doors-digitacao (0.3.0) trixie; urgency=medium
+
+  * Sons de máquina de escrever: tecla (6 toques de uma gravação real de
+    máquina de escrever, volume moderado), espaço, campainha no
+    acerto de palavra, campainha + retorno do carro ao concluir; erro e perda
+    de vida; música de fundo calma (lições) e animada (jogo). Tudo
+    sintetizado do zero (sons/gerar-sons.py), domínio público.
+  * Efeitos tocados por pw-play/paplay/aplay (um processo por som: nenhum
+    toque se perde digitando rápido); música pelo GStreamer.
+  * Configurações: sons e música ligam e desligam separados (salvo por
+    usuário). A música pausa quando a janela perde o foco.
+  * Jogo "Chuva de palavras" refeito: 10 fases com dificuldade crescente
+    (letras, palavras curtas, longas, acentos, maiúsculas...), estrelas por
+    vidas que sobraram, modo sem fim com recorde. As letras ficam verdes
+    conforme você digita, a letra "pula", a palavra treme no erro e explode
+    ao acertar; bônus por sequência. Pausa sozinho sem foco.
+  * Página "Teclado e preferências" agora se chama "Configurações".
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Tue, 01 Dec 2026 21:00:00 -0300
+
+doors-digitacao (0.2.0) trixie; urgency=medium
+
+  * Área do texto com 5 linhas fixas (o texto não "remexe" a cada tecla) e
+    dois modos: linha fixa (linha atual no meio) ou rolagem.
+  * Quando errar: parar no erro (padrão) ou seguir no erro; o caractere
+    atual fica vermelho depois de um erro.
+  * Preferências na página "Teclado e preferências". Ícone próprio.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Sat, 21 Nov 2026 22:00:00 -0300
+
+doors-digitacao (0.1.1) trixie; urgency=medium
+
+  * Primeira versão (0.1.1: rótulo Shift no teclado e dica do espaço): lições, teclado na tela, teste de velocidade, jogo de
+    palavras caindo, estrelas, pontos e níveis; layouts ABNT2, inglês
+    internacional com teclas mortas e inglês dos EUA.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Sat, 21 Nov 2026 18:00:00 -0300

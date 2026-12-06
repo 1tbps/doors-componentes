@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Doors Digitação
+GenericName=Curso de digitação
+Comment=Aprenda a digitar em português: lições, testes de velocidade e jogo
+Exec=doors-digitacao
+Icon=org.doors.Digitacao
+Terminal=false
+Categories=Education;GTK;
+Keywords=digitação;teclado;datilografia;ppm;velocidade;curso;
+StartupNotify=true

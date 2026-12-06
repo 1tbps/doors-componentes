@@ -1,0 +1,23 @@
+Source: doors-digitacao
+Section: education
+Priority: optional
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Build-Depends: debhelper-compat (= 13), cargo, rustc, librust-gtk4-dev, libgtk-4-dev, pkg-config
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: doors-digitacao
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, fonts-noto-core, libgtk-4-media-gstreamer,
+ gstreamer1.0-plugins-base
+Recommends: x11-xkb-utils, pipewire-bin | pulseaudio-utils | alsa-utils,
+ gstreamer1.0-plugins-good, gstreamer1.0-pipewire | gstreamer1.0-pulseaudio
+Description: Doors Digitação: curso de digitação em português
+ Aplicativo do Doors OS (Rust + GTK4) para aprender a digitar, todo em
+ português do Brasil: lições em sequência (fileira do meio, de cima, de baixo,
+ maiúsculas, acentos, números e pontuação), teclado na tela mostrando o dedo
+ certo, teste de velocidade (PPM e precisão), jogo de palavras caindo com
+ 10 fases e modo sem fim,
+ estrelas, pontos e níveis, sons das teclas e música de fundo (cada um pode
+ ser desligado nas Configurações). Detecta o layout do teclado (ABNT2, inglês
+ internacional com teclas mortas ou inglês dos EUA) e permite trocar.
