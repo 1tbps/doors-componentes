@@ -67,10 +67,9 @@ baixo = max(y1 - cy for _, _, _, _, y1, _, cy in saida)
 W, H = int(esq + dir_) + 4, int(cima + baixo) + 4
 print("tela", W, H, "chão em y =", int(cima) + 2)
 # A folha tem 8 quadros, mas os braços ficam iguais em todos (só as pernas trocam),
-# então o ciclo usa UM passo, que se repete: pé chega à frente (1), amortece (3),
-# perna de apoio embaixo do corpo (5), empurra o chão com o outro joelho subindo (8)
-# e voo (7). Quadros numerados como na folha, da esquerda para a direita, linha a linha.
-ORDEM = [int(n) for n in os.environ.get("ORDEM", "1,3,5,8,7").split(",")]
+# então o ciclo usa UM passo, que se repete. Ordem escolhida pelo Fernando:
+# 1, 5, 3, 8, 7 (quadros numerados como na folha, da esquerda para a direita, linha a linha).
+ORDEM = [int(n) for n in os.environ.get("ORDEM", "1,5,3,8,7").split(",")]
 CABECA_X = 250  # cabeça sempre na mesma coluna: o corpo não "anda" no lugar
 
 
