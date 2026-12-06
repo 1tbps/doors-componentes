@@ -4,7 +4,9 @@ Conteúdo do Pixabay: uso livre, inclusive modificado, sem exigir crédito).
 
 O que muda em relação ao original: usamos 12 quadros (um passo, quadros 186 a 197 do
 GIF), viramos para a direita, trocamos a roupa da bandeira por uma cor lisa (o app
-pinta com a cor de destaque do KDE) e pomos um contorno escuro fino.
+pinta com a cor de destaque do KDE) e pomos um contorno escuro fino. Na câmera do GIF
+o outro braço fica escondido atrás do corpo; desenhamos esse braço (o de trás, mais
+escuro), balançando para trás, para o atleta não parecer ter um braço só.
 
 Entrada: uma pasta com branco.png e preto.png, os 12 quadros lado a lado (6 colunas x
 2 linhas de 204x250 px, recortados na caixa x 154-357, y 21-270 do GIF) sobre fundo
@@ -34,6 +36,38 @@ som = np.clip((som - v.min()) / (np.percentile(v, 99) - v.min()), 0, 1)
 cinza = 70 + 185 * som
 # contorno escuro fino em volta do corpo
 borda = alfa & ~nd.binary_erosion(alfa, iterations=1)
+from PIL import ImageDraw
+
+
+def braco_de_tras(a, k):
+    """Braço de trás (já virado para a direita), desenhado em 4x e reduzido (bordas suaves).
+    Devolve a máscara do braço e a do contorno dele."""
+    ys, xs = np.nonzero(a)
+    topo = ys.min()
+    yo = topo + 46
+    xo = np.nonzero(a[yo])[0].min() + 15  # ombro: um pouco para dentro das costas
+    fase = 2 * np.pi * k / N
+    ang = -1.15 - 0.15 * np.cos(fase)  # braço para trás (0 = para baixo, + = para a frente)
+    cot = 1.5 + 0.1 * np.cos(fase)   # cotovelo dobrado
+    S = 4
+    cot_xy = (xo + np.sin(ang) * 44, yo + np.cos(ang) * 44)
+    mao = (cot_xy[0] + np.sin(ang + cot) * 40, cot_xy[1] + np.cos(ang + cot) * 40)
+    m = Image.new("L", (W * S, H * S), 0)
+    d = ImageDraw.Draw(m)
+    def seg(p, q, r0, r1):
+        n = 12
+        for i in range(n + 1):
+            t = i / n
+            x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
+            r = r0 + (r1 - r0) * t
+            d.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=255)
+    seg((xo, yo), cot_xy, 8, 6)
+    seg(cot_xy, mao, 6, 5)
+    d.ellipse([(mao[0] - 8) * S, (mao[1] - 8) * S, (mao[0] + 8) * S, (mao[1] + 8) * S], fill=255)
+    m = np.asarray(m.resize((W, H), Image.LANCZOS)) > 127
+    return m, m & ~nd.binary_erosion(m, iterations=1)
+
+
 quadros, roupas = [], []
 for k in range(N):
     x0, y0 = (k % COLS) * W, (k // COLS) * H
@@ -44,8 +78,22 @@ for k in range(N):
     r = np.dstack([g, g, g, (a & ~b) * 255.0])
     g[b] = 35
     q = np.dstack([g, g, g, a * 255.0])
-    quadros.append(np.ascontiguousarray(q[:, ::-1]).astype(np.uint8))  # virado para a direita
-    roupas.append(np.ascontiguousarray(r[:, ::-1]).astype(np.uint8))
+    q = np.ascontiguousarray(q[:, ::-1])  # virado para a direita
+    r = np.ascontiguousarray(r[:, ::-1])
+    ab = a[:, ::-1]
+    mb, cb = braco_de_tras(ab, k)
+    atras = mb & ~ab  # só a parte que aparece por trás do corpo
+    contorno_corpo = ab & ~nd.binary_erosion(ab, iterations=1)
+    for img, tom_braco, tom_cont in ((q, 120, 35), (r, 120, None)):
+        img[atras, :3] = tom_braco
+        img[atras, 3] = 255
+        if tom_cont is not None:
+            img[cb & ~ab, :3] = tom_cont
+    r[cb & ~ab, 3] = 0
+    # o contorno do corpo continua por cima do braço
+    q[contorno_corpo & nd.binary_dilation(mb, iterations=1), :3] = 35
+    quadros.append(q.astype(np.uint8))
+    roupas.append(r.astype(np.uint8))
 # chão = pé mais baixo de todos os quadros; cabeça = média do topo
 chao = max(np.nonzero(q[..., 3] > 0)[0].max() for q in quadros)
 cab = np.mean([np.nonzero(q[..., 3] > 0)[1][np.nonzero(q[..., 3] > 0)[0] < np.nonzero(q[..., 3] > 0)[0].min() + 20].mean() for q in quadros])
