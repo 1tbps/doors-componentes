@@ -263,7 +263,7 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
     sombra e brilho. Regata branca, calção com faixa e tênis na cor de destaque.
     chao = ponto no chão sob o quadril; passada = fase da corrida (radianos)."""
     h = altura
-    tr = max(1.4, h * 0.011)  # espessura do contorno
+    tr = max(1.0, h * 0.006)  # espessura do contorno (fino, como na referência)
     coxa, canela = h * 0.24, h * 0.245
     tronco = h * 0.255
     braco, antebraco = h * 0.15, h * 0.135
@@ -375,22 +375,30 @@ def corredor(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, acen
             p.scale(1, -1)
         p.scale(h, h)
         t = tr / h
+        caneta = QPen(CONTORNO, t, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+        # costas da mão (quadrada, cantos pouco arredondados)
         mao_cam = QPainterPath()
-        mao_cam.addRoundedRect(QRectF(-0.03, -0.03, 0.068, 0.062), 0.024, 0.024)
-        _pintar(p, mao_cam, pele, sombra, (0.01, 0.008), t)
-        # dedos dobrados (três divisões) e polegar por cima
-        for y in (-0.012, 0.004, 0.019):
-            _risco(p, CONTORNO, t * 0.75, QPointF(0.02, y), QPointF(0.036, y))
+        mao_cam.addRoundedRect(QRectF(-0.03, -0.027, 0.054, 0.056), 0.012, 0.012)
+        _pintar(p, mao_cam, pele, sombra, (0.008, 0.008), t)
+        # quatro dedos dobrados, um sobre o outro, formando os nós do punho
+        for i in range(4):
+            dedo = QPainterPath()
+            dedo.addRoundedRect(QRectF(0.01, -0.026 + i * 0.0138, 0.03, 0.0148), 0.0072, 0.0072)
+            _pintar(p, dedo, pele, sombra, (0.0, -0.005), t * 0.85)
+        # polegar atravessando por cima dos dedos
         pol = QPainterPath()
-        pol.moveTo(-0.02, -0.03)
-        pol.cubicTo(-0.0, -0.042, 0.03, -0.036, 0.03, -0.02)
-        pol.cubicTo(0.03, -0.012, 0.01, -0.014, -0.005, -0.016)
+        pol.moveTo(-0.016, -0.03)
+        pol.cubicTo(0.0, -0.036, 0.022, -0.03, 0.03, -0.018)
+        pol.cubicTo(0.034, -0.01, 0.026, -0.006, 0.018, -0.01)
+        pol.cubicTo(0.008, -0.014, -0.004, -0.016, -0.014, -0.014)
         pol.closeSubpath()
-        p.setPen(QPen(CONTORNO, t, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.setPen(caneta)
         p.setBrush(pele)
         p.drawPath(pol)
-        if not longe:
-            _risco(p, PELE_BRILHO, t, QPointF(-0.018, -0.018), QPointF(0.005, -0.022))
+        # unha do polegar
+        p.setPen(QPen(CONTORNO, t * 0.6))
+        p.setBrush(PELE_BRILHO)
+        p.drawEllipse(QPointF(0.024, -0.017), 0.005, 0.004)
         p.restore()
 
     def desenhar_braco(fase, longe):
