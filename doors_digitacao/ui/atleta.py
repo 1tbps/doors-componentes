@@ -1,4 +1,4 @@
-"""O atleta da Corrida contra o relógio: oito quadros desenhados pelo Fernando
+"""O atleta da Corrida contra o relógio: quadros de um passo, desenhados pelo Fernando
 (data/atleta, recortados por ferramentas/recortar-atleta.py). A regata e as faixas,
 vermelhas no desenho, são pintadas com a cor de destaque do KDE."""
 
@@ -11,7 +11,6 @@ from PyQt6.QtGui import QImage, QPainter
 from .estilo import corredor as _vetor
 from .estilo import sombra_chao
 
-QUADROS = 8
 _PASTAS = [
     "/usr/share/doors-digitacao/atleta",
     os.path.join(os.path.dirname(__file__), "..", "..", "data", "atleta"),  # desenvolvimento
@@ -26,9 +25,11 @@ def _carregar():
         _imagens = []
         for pasta in _PASTAS:
             if os.path.exists(os.path.join(pasta, "correndo-1.png")):
-                for i in range(1, QUADROS + 1):
+                i = 1
+                while os.path.exists(os.path.join(pasta, f"correndo-{i}.png")):
                     _imagens.append((QImage(os.path.join(pasta, f"correndo-{i}.png")),
                                      QImage(os.path.join(pasta, f"roupa-{i}.png"))))
+                    i += 1
                 break
     return _imagens
 
@@ -63,12 +64,13 @@ def _quadro(i, cor, fantasma):
 
 def desenhar(p, chao, altura, cor, passada=0.0, correndo=True, tropeco=0.0, fantasma=False, opacidade=1.0):
     """Desenha o atleta com os pés em `chao` (x = linha da cabeça), `altura` px de altura.
-    passada = fase da corrida em radianos (2π = um ciclo completo, oito quadros)."""
+    passada = fase da corrida em radianos (2π = dois passos; os quadros são de um passo só)."""
     imgs = _carregar()
     if not imgs:
         return False
     if correndo:
-        i = int(math.floor(passada / (2 * math.pi) * QUADROS)) % QUADROS
+        n = len(imgs)
+        i = int(math.floor(passada / math.pi * n)) % n
     else:
         i = 0
     img = _quadro(i, cor, fantasma)

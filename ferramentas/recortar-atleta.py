@@ -6,7 +6,7 @@ cinza, para o app pintar com a cor de destaque do KDE).
 Uso: python3 ferramentas/recortar-atleta.py ferramentas/atleta-folha.jpg data/atleta
 Precisa de numpy, scipy e Pillow (só para quem desenvolve; o app não usa).
 """
-import sys, numpy as np
+import os, sys, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 src, dst = sys.argv[1], sys.argv[2]
@@ -66,29 +66,38 @@ cima = max(cy - y0 for _, _, _, y0, _, _, cy in saida)
 baixo = max(y1 - cy for _, _, _, _, y1, _, cy in saida)
 W, H = int(esq + dir_) + 4, int(cima + baixo) + 4
 print("tela", W, H, "chão em y =", int(cima) + 2)
-# ordem do ciclo (quadros numerados como na folha, da esquerda para a direita, linha a linha):
-# passo 1: pé chega à frente (2), amortece (3), perna de apoio embaixo do corpo (5),
-#          empurra o chão com o joelho da outra subindo (4), voo (7);
-# passo 2: pé chega à frente (1), apoio (6), empurra (8) e volta ao começo.
-ORDEM = [2, 3, 5, 4, 7, 1, 6, 8]
-CABECA_X = 250  # todas as cabeças na mesma coluna: o corpo não "anda" no lugar
+# A folha tem 8 quadros, mas os braços ficam iguais em todos (só as pernas trocam),
+# então o ciclo usa UM passo, que se repete: pé chega à frente (1), amortece (3),
+# perna de apoio embaixo do corpo (5), empurra o chão com o outro joelho subindo (8)
+# e voo (7). Quadros numerados como na folha, da esquerda para a direita, linha a linha.
+ORDEM = [int(n) for n in os.environ.get("ORDEM", "1,3,5,8,7").split(",")]
+CABECA_X = 250  # cabeça sempre na mesma coluna: o corpo não "anda" no lugar
+
+
+def vermelho(a):
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    v = np.clip((np.minimum(r - g, r - b) / (r + 1e-3) - 0.5) / 0.2, 0, 1)
+    v[r < 90] = 0
+    return v * (a[..., 3] / 255)
+
+
+for velho in os.listdir(dst):
+    if velho.endswith(".png"):
+        os.remove(os.path.join(dst, velho))
 for k, i in enumerate(ORDEM):
     rgba, x0, x1, y0, y1, cx, cy = saida[i - 1]
     img = Image.fromarray(rgba).crop((x0, y0, x1 + 1, y1 + 1))
     t = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     t.paste(img, (int(round(esq + 2 - (cx - x0))), int(round(cima + 2 - (cy - y0)))))
     a = np.asarray(t).astype(float)
-    m = a[..., 3] > 128
-    ys, xs = np.nonzero(m)
+    # alinha pela cabeça (a parte que menos mexe na corrida)
+    ys, xs = np.nonzero(a[..., 3] > 128)
     hx = xs[ys < ys.min() + 60].mean()
     t2 = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     t2.paste(t, (int(round(CABECA_X - hx)), 0), t)
     t2.save(f"{dst}/correndo-{k + 1}.png")
     # partes vermelhas (regata, faixas, detalhes do tênis) em tons de cinza
     a = np.asarray(t2).astype(float)
-    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
-    verm = np.clip((np.minimum(r - g, r - b) / (r + 1e-3) - 0.5) / 0.2, 0, 1)
-    verm[r < 90] = 0
-    v = np.clip(r / 215 * 255, 0, 255)
-    roupa = np.dstack([v, v, v, al * verm]).astype(np.uint8)
+    v = np.clip(a[..., 0] / 215 * 255, 0, 255)
+    roupa = np.dstack([v, v, v, vermelho(a) * 255]).astype(np.uint8)
     Image.fromarray(roupa).save(f"{dst}/roupa-{k + 1}.png")
