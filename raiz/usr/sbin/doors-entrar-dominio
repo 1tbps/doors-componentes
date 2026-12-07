@@ -1,0 +1,462 @@
+#!/bin/bash
+# Doors OS — coloca este computador num domínio Windows (Active Directory) pelo winbind.
+#   doors-entrar-dominio           entra no domínio (caixas de diálogo; no terminal, perguntas)
+#   doors-entrar-dominio --estado  mostra se está no domínio e se a ligação funciona
+#   doors-entrar-dominio --sair    sai do domínio e volta só para os usuários locais
+# Passos: nome do PC (+ /etc/hosts com o nome completo), DNS do AD (ajustado sozinho na
+# conexão de rede, se o DNS atual não achar o domínio), relógio, placa de rede,
+# smb.conf (ADS + idmap rid), ingresso, winbind/smbd, registro no DNS (e de novo quando o IP
+# muda pelo DHCP), login pelo AD (PAM + pasta pessoal /home/usuario + foto do usuário nas
+# Configurações, pelo AccountsService) e testes.
+set -u
+
+if [ "$(id -u)" != 0 ]; then
+  # política própria (org.doors-os.*): mensagem em português e acesso à tela (allow_gui)
+  exec pkexec "/usr/sbin/doors-entrar-dominio" "$@"
+fi
+
+ORIG=.doors-orig   # cópia dos arquivos originais (para --sair)
+ARQUIVOS="/etc/samba/smb.conf /etc/krb5.conf /etc/security/pam_winbind.conf /etc/hosts"
+DISPATCHER=/etc/NetworkManager/dispatcher.d/90-doors-ad-dns
+# tela de login do KDE (SDDM): sem lista de usuários, abre no campo de usuário com o último que
+# entrou já preenchido (como no Windows). Só é criado no domínio; --sair apaga.
+SDDM_CONF=/etc/sddm.conf.d/doors-dominio.conf
+# DNS da conexão antes do ingresso (para --sair devolver como estava)
+DNS_ORIG=/etc/doors/dominio-dns.orig
+TITULO="Entrar no domínio"
+LOG=/var/log/doors-entrar-dominio.log
+
+# ---------- caixas de diálogo (kdialog, como quem chamou) ou terminal ----------
+. /usr/lib/doors/dialogos.sh
+
+no_dominio() { grep -qE '^passwd:.*winbind' /etc/nsswitch.conf || grep -qiE '^[[:space:]]*security[[:space:]]*=[[:space:]]*ads' /etc/samba/smb.conf 2>/dev/null; }
+
+falha() {
+  echo "ERRO: $1" >>"$LOG"
+  fechar_progresso
+  erro_tela "$1
+
+Detalhes em $LOG"
+  exit 1
+}
+
+passo() { progresso_texto "$1"; echo "== $1" >>"$LOG"; }
+rodar() { "$@" >>"$LOG" 2>&1; }   # rodar comando, saída só no registro
+
+guardar_originais() {
+  local f
+  for f in $ARQUIVOS; do
+    if [ -f "$f" ] && [ ! -f "$f$ORIG" ]; then cp -a "$f" "$f$ORIG"; fi
+  done
+}
+
+# pasta do scanner (doors-pasta-scanner) continua compartilhada depois de reescrever o smb.conf
+manter_scanner() {
+  if [ -f /etc/samba/doors-scanner.conf ] && ! grep -qxF "include = /etc/samba/doors-scanner.conf" /etc/samba/smb.conf; then
+    printf '\n# Doors OS: pasta do scanner\ninclude = /etc/samba/doors-scanner.conf\n' >> /etc/samba/smb.conf
+  fi
+}
+
+# ---------- DNS do domínio na conexão de rede (NetworkManager) ----------
+ip_valido() { printf '%s' "$1" | grep -qE '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; }
+
+dns_aplicar() {  # dns_aplicar placa ip-do-servidor domínio
+  local placa=$1 dc=$2 dom=$3 con
+  con=$(nmcli -g GENERAL.CONNECTION device show "$placa" 2>/dev/null)
+  [ -n "$con" ] || falha "A placa $placa não tem conexão ativa no NetworkManager."
+  mkdir -p "$(dirname "$DNS_ORIG")"
+  if [ ! -f "$DNS_ORIG" ]; then
+    {
+      printf 'CON=%q\n' "$con"
+      printf 'V4_IGN=%q\n' "$(nmcli -g ipv4.ignore-auto-dns con show "$con")"
+      printf 'V4_DNS=%q\n' "$(nmcli -g ipv4.dns con show "$con")"
+      printf 'V4_BUSCA=%q\n' "$(nmcli -g ipv4.dns-search con show "$con")"
+      printf 'V6_IGN=%q\n' "$(nmcli -g ipv6.ignore-auto-dns con show "$con")"
+    } > "$DNS_ORIG"
+  fi
+  # só o servidor do domínio (inclusive sem o DNS do roteador/operadora pelo IPv6), e o
+  # domínio como busca: o systemd-resolved manda as consultas do domínio para ele
+  rodar nmcli con mod "$con" ipv4.ignore-auto-dns yes ipv4.dns "$dc" ipv4.dns-search "$dom" ipv6.ignore-auto-dns yes \
+    || falha "Não consegui mudar o DNS da conexão \"$con\"."
+  rodar nmcli con up "$con" || falha "A conexão \"$con\" não voltou depois de mudar o DNS."
+  local i
+  for i in $(seq 1 20); do host -t SRV "_ldap._tcp.$dom" >/dev/null 2>&1 && return 0; sleep 1; done
+  return 1
+}
+
+dns_desfazer() {
+  [ -f "$DNS_ORIG" ] || return 0
+  local CON V4_IGN V4_DNS V4_BUSCA V6_IGN
+  . "$DNS_ORIG"
+  rodar nmcli con mod "$CON" ipv4.ignore-auto-dns "${V4_IGN:-no}" ipv4.dns "$V4_DNS" \
+    ipv4.dns-search "$V4_BUSCA" ipv6.ignore-auto-dns "${V6_IGN:-no}" && rodar nmcli con up "$CON"
+  rm -f "$DNS_ORIG"
+}
+
+# domínios .local: o mDNS (impressoras) responderia antes do DNS da empresa
+mdns_local() {
+  case "$1" in *.local) sed -i -E 's/mdns4_minimal \[NOTFOUND=return\] ?//' /etc/nsswitch.conf ;; esac
+}
+
+# ---------- --estado ----------
+estado() {
+  local t
+  if ! grep -qE '^passwd:.*winbind' /etc/nsswitch.conf; then
+    aviso "Este computador não está em nenhum domínio."
+    return 0
+  fi
+  t="Computador: $(hostname -f 2>/dev/null || hostname)
+Domínio: $(sed -n 's/^[[:space:]]*realm = //p' /etc/samba/smb.conf)"
+  if net ads testjoin >/dev/null 2>&1 && wbinfo -t >/dev/null 2>&1; then
+    t="$t
+Ligação com o servidor: OK"
+  else
+    t="$t
+Ligação com o servidor: FALHOU (sem rede? relógio errado? DNS?)"
+  fi
+  aviso "$t"
+}
+
+# ---------- --sair ----------
+sair() {
+  local admin pw="" realm servidor=""
+  realm=$(sed -n 's/^[[:space:]]*realm[[:space:]]*=[[:space:]]*//p' /etc/samba/smb.conf | head -1)
+  admin=$(perguntar "Usuário com permissão para remover computadores do domínio ${realm:-}
+(deixe em branco para só desligar aqui; o computador continua cadastrado no servidor):" "")
+  admin=${admin##*\\}
+  [ -z "$admin" ] || pw=$(senha "Senha de $admin")
+  confirmar "Remover este computador ($(hostname -s)) do domínio ${realm:-}?
+
+• o login com usuários da rede deixa de funcionar neste computador
+• as pastas pessoais dos usuários da rede (/home/...) continuam no disco
+• $(if [ -n "$admin" ]; then echo "o cadastro do computador será apagado no servidor (com $admin)"; else echo "o cadastro do computador fica no servidor (nenhum usuário informado)"; fi)" "Remover do domínio"
+  : >>"$LOG"; chmod 600 "$LOG"; echo "Doors OS — saída do domínio, $(date)" >>"$LOG"
+  abrir_progresso
+  if [ -n "$admin" ]; then
+    passo "Removendo o computador do domínio..."
+    if PASSWD="$pw" rodar net ads leave -U "$admin"; then servidor=ok; else servidor=falhou; fi
+  fi
+  unset pw
+  passo "Desligando o login pela rede..."
+  rodar systemctl disable --now winbind.service
+  sed -i -E '/^(passwd|group|shadow):/s/ winbind//' /etc/nsswitch.conf
+  rodar pam-auth-update --package --disable winbind mkhomedir doors-ad-foto
+  local f
+  for f in $ARQUIVOS; do
+    # /etc/hosts fica como está: o nome do computador não volta ao antigo
+    [ "$f" = /etc/hosts ] && { rm -f "$f$ORIG"; continue; }
+    if [ -f "$f$ORIG" ]; then mv -f "$f$ORIG" "$f"; fi
+  done
+  rm -f /etc/systemd/timesyncd.conf.d/doors-dominio.conf "$DISPATCHER" "$SDDM_CONF"
+  passo "Devolvendo o DNS da conexão como era antes..."
+  dns_desfazer
+  systemctl disable --now doors-fotos-login.path doors-fotos-login.service >>"$LOG" 2>&1 || true
+  manter_scanner
+  if [ -f /etc/samba/doors-scanner.conf ]; then rodar systemctl restart smbd.service; else rodar systemctl disable --now smbd.service; fi
+  fechar_progresso
+  case "$servidor" in
+    ok)     aviso "Pronto: este computador saiu do domínio ${realm:-} e foi apagado do servidor.
+Só os usuários locais entram neste computador." ;;
+    falhou) aviso "Este computador foi desligado do domínio aqui, mas NÃO consegui apagá-lo do servidor
+(usuário sem permissão, senha errada ou sem rede). Peça à TI para remover o computador
+$(hostname -s) no Active Directory. Detalhes em $LOG" ;;
+    *)      aviso "Pronto: só os usuários locais entram neste computador.
+O cadastro do computador $(hostname -s) continua no servidor do domínio." ;;
+  esac
+}
+
+# ---------- entrar ----------
+entrar() {
+  local nome dominio realm grupo placa placas admin pw ip resumo dc erros=""
+  : >"$LOG"; chmod 600 "$LOG"
+  echo "Doors OS — ingresso no domínio, $(date)" >>"$LOG"
+
+  # 1. nome do computador (até 15 letras: limite do Windows/NetBIOS)
+  while :; do
+    nome=$(perguntar "Nome deste computador (até 15 letras, números ou hífen; ex.: FINANCEIRO-PC01).
+O domínio é completado sozinho." "$(hostname -s)")
+    nome=$(printf '%s' "$nome" | tr -d ' ')
+    if printf '%s' "$nome" | grep -qE '^[A-Za-z0-9]([A-Za-z0-9-]{0,13}[A-Za-z0-9])?$'; then break; fi
+    aviso "Nome inválido: \"$nome\".
+Use até 15 caracteres: letras, números ou hífen (sem hífen no começo ou no fim)."
+  done
+
+  # 2. domínio
+  dominio=$(perguntar "Domínio (ex.: empresa.local)" "")
+  dominio=$(printf '%s' "$dominio" | tr 'A-Z' 'a-z' | tr -d ' ')
+  [ -n "$dominio" ] || falha "O domínio ficou em branco."
+  realm=$(printf '%s' "$dominio" | tr 'a-z' 'A-Z')
+  grupo=$(perguntar "Nome curto do domínio (o que vem antes da barra em DOMINIO\\usuario)" \
+          "$(printf '%s' "${realm%%.*}" | cut -c1-15)")
+  grupo=$(printf '%s' "$grupo" | tr 'a-z' 'A-Z')
+
+  # 2b. DNS: o computador precisa achar o domínio. Se o DNS atual (do roteador) não acha,
+  # pergunta o IP do servidor e confere com ele antes de mudar qualquer coisa
+  dc=""
+  if ! host -t SRV "_ldap._tcp.$dominio" >/dev/null 2>&1; then
+    while :; do
+      dc=$(perguntar "O DNS atual deste computador não encontra o domínio $dominio.
+Digite o IP do servidor do domínio (ele também é o DNS da empresa; ex.: 192.168.1.200).
+O Doors ajusta o DNS da conexão sozinho." "")
+      dc=$(printf '%s' "$dc" | tr -d ' ')
+      ip_valido "$dc" || { aviso "IP inválido: \"$dc\"."; continue; }
+      host -W 3 -t SRV "_ldap._tcp.$dominio" "$dc" >/dev/null 2>&1 && break
+      aviso "O servidor $dc não respondeu pelo domínio $dominio.
+Confira o IP, o nome do domínio e se o cabo ou o Wi-Fi está na rede da empresa."
+    done
+  fi
+
+  # 3. placa de rede (o Samba só usa e só registra no DNS o IP dela)
+  placa=$(ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')
+  placas=$(ip -o link show | awk -F': ' '{print $2}' | cut -d@ -f1 |
+           grep -vE '^(lo|docker|br-|veth|virbr|vnet|tun|tap|wg)' || true)
+  [ -n "$placas" ] || falha "Nenhuma placa de rede encontrada."
+  # shellcheck disable=SC2086
+  placa=$(escolher "Placa de rede ligada à rede da empresa:" "${placa:-$(echo "$placas" | head -1)}" $placas)
+
+  # 4. usuário que pode colocar computadores no domínio
+  admin=$(perguntar "Usuário com permissão para colocar computadores no domínio" "")
+  admin=${admin##*\\}
+  [ -n "$admin" ] || falha "O usuário ficou em branco."
+  pw=$(senha "Senha de $admin")
+  [ -n "$pw" ] || falha "A senha ficou em branco."
+
+  # 5. até aqui nada mudou no computador: confirma antes de aplicar
+  confirmar "Colocar este computador no domínio?
+
+• nome do computador: $nome.$dominio$([ "$nome" = "$(hostname -s)" ] || printf '   (hoje: %s)' "$(hostname -s)")
+• domínio: $realm   (nome curto $grupo)
+• placa de rede: $placa$([ -z "$dc" ] || printf '\n• DNS da conexão: passa a ser o servidor %s (volta ao normal se sair do domínio)' "$dc")
+• usuário do ingresso: $admin
+
+Depois disso os usuários da rede entram neste computador com o próprio usuário e senha." "Aceitar"
+
+  abrir_progresso
+  guardar_originais
+
+  passo "Definindo o nome do computador ($nome.$dominio)..."
+  rodar hostnamectl set-hostname "$nome" || hostname "$nome"
+  # o nome do PC aponta para 127.0.0.1 (o "lo" do Samba): com o 127.0.1.1 do Debian o ingresso
+  # não funcionava na rede real. Sai a linha 127.0.1.1 e a de um ingresso anterior; o localhost fica.
+  sed -i -E '/^127\.0\.1\.1[[:space:]]/d; /^127\.0\.0\.1[[:space:]].*# Doors OS: domínio$/d' /etc/hosts
+  if grep -qE '^127\.0\.0\.1[[:space:]]+localhost' /etc/hosts; then
+    sed -i -E "0,/^127\.0\.0\.1[[:space:]]+localhost.*/s//&\n127.0.0.1\t$nome.$dominio $nome\t# Doors OS: domínio/" /etc/hosts
+  else
+    sed -i "1i 127.0.0.1\t$nome.$dominio $nome\t# Doors OS: domínio" /etc/hosts
+  fi
+  [ "$(hostname -d 2>/dev/null)" = "$dominio" ] || echo "aviso: hostname -d = $(hostname -d 2>&1)" >>"$LOG"
+
+  if [ -n "$dc" ]; then
+    passo "Ajustando o DNS da conexão para o servidor do domínio ($dc)..."
+    dns_aplicar "$placa" "$dc" "$dominio" || echo "aviso: o domínio ainda não resolve depois de mudar o DNS" >>"$LOG"
+  fi
+  mdns_local "$dominio"
+
+  passo "Procurando o domínio no DNS..."
+  cat /etc/resolv.conf >>"$LOG" 2>&1
+  host "$dominio" >>"$LOG" 2>&1 ||
+    falha "Não encontrei $dominio no DNS.
+Confira o nome do domínio e o IP do servidor."
+  host -t SRV "_ldap._tcp.$dominio" >>"$LOG" 2>&1 ||
+    falha "O DNS não informa os servidores do domínio (_ldap._tcp.$dominio).
+Confira se o DNS deste computador é o servidor do domínio."
+  host -t SRV "_kerberos._udp.$dominio" >>"$LOG" 2>&1 || echo "aviso: sem _kerberos._udp" >>"$LOG"
+
+  passo "Acertando fuso e relógio..."
+  rodar timedatectl set-timezone America/Sao_Paulo
+  mkdir -p /etc/systemd/timesyncd.conf.d
+  printf '[Time]\nNTP=%s\n' "$dominio" > /etc/systemd/timesyncd.conf.d/doors-dominio.conf
+  rodar timedatectl set-ntp true
+  rodar systemctl restart systemd-timesyncd.service
+  rodar timedatectl
+
+  passo "Conferindo programas que atrapalham..."
+  if dpkg -l sssd 2>/dev/null | grep -q '^ii'; then
+    falha "O sssd está instalado e conflita com o winbind. Remova com: sudo apt purge sssd"
+  fi
+
+  passo "Gravando a configuração (Kerberos e Samba)..."
+  cat > /etc/krb5.conf <<EOF
+# Doors OS (doors-entrar-dominio)
+[libdefaults]
+	default_realm = $realm
+	dns_lookup_realm = false
+	dns_lookup_kdc = true
+	rdns = false
+EOF
+  cat > /etc/samba/smb.conf <<EOF
+# Doors OS (doors-entrar-dominio): membro do domínio $realm pelo winbind
+[global]
+	workgroup = $grupo
+	realm = $realm
+	security = ADS
+	server role = member server
+
+	interfaces = lo $placa
+	bind interfaces only = yes
+
+	kerberos method = secrets and keytab
+
+	winbind use default domain = yes
+	winbind offline logon = yes
+	# sem listar o domínio inteiro (getent passwd sem nome): num AD grande a lista completa
+	# trava a tela de login do KDE. Login, id, su, ACL etc. buscam pelo nome e funcionam igual.
+	winbind enum users = no
+	winbind enum groups = no
+
+	idmap config * : backend = tdb
+	idmap config * : range = 3000-7999
+
+	idmap config $grupo : backend = rid
+	idmap config $grupo : range = 10000-999999
+
+	template shell = /bin/bash
+	template homedir = /home/%U
+
+	log file = /var/log/samba/log.%m
+	max log size = 1000
+EOF
+  manter_scanner
+  cat > /etc/security/pam_winbind.conf <<'EOF'
+# Doors OS (doors-entrar-dominio): login sem rede com a última senha usada
+[global]
+	cached_login = yes
+EOF
+  rodar testparm -s || falha "A configuração do Samba ficou inválida (testparm -s)."
+
+  passo "Colocando o computador no domínio..."
+  if ! PASSWD="$pw" net ads join -U "$admin" >>"$LOG" 2>&1; then
+    unset pw
+    local motivo
+    motivo=$(sed -n '/Colocando o computador/,$p' "$LOG" | grep -m1 -E 'Failed to join|failed|error|Error' || true)
+    case "$motivo" in
+      *"administrator privileges"*|*"Insufficient access"*)
+        falha "O usuário $admin não tem permissão para colocar computadores no domínio.
+Use um usuário com essa permissão (peça à TI)." ;;
+      *"Logon failure"*|*"LOGON_FAILURE"*|*"Preauthentication failed"*|*"Password"*)
+        falha "Usuário ou senha errados ($admin)." ;;
+      *"Clock skew"*|*"clock"*)
+        falha "O relógio deste computador está diferente do servidor do domínio.
+Confira a data e a hora e tente de novo." ;;
+      *)
+        falha "O ingresso falhou. Confira o usuário, a senha, o DNS e o relógio.
+Resposta do servidor: ${motivo:-(sem mensagem)}" ;;
+    esac
+  fi
+  unset pw
+  rodar net ads testjoin || falha "O computador entrou, mas o teste do ingresso (net ads testjoin) falhou."
+
+  passo "Ligando o winbind e o Samba..."
+  rodar systemctl enable winbind.service smbd.service
+  rodar systemctl restart winbind.service smbd.service
+
+  passo "Registrando este computador no DNS do domínio..."
+  rodar net ads dns register -P || echo "aviso: registro no DNS falhou" >>"$LOG"
+  mkdir -p "$(dirname "$DISPATCHER")"
+  cat > "$DISPATCHER" <<'EOF'
+#!/bin/sh
+# Doors OS: atualiza o registro deste computador no DNS do AD quando o IP muda (DHCP)
+case "$2" in up|dhcp4-change) ;; *) exit 0 ;; esac
+sleep 5
+/usr/bin/net ads dns register -P >/dev/null 2>&1
+EOF
+  chmod 755 "$DISPATCHER"
+
+  passo "Ligando o login com usuários do domínio..."
+  sed -i -E '/^(passwd|group):/{/winbind/!s/$/ winbind/}' /etc/nsswitch.conf
+  rodar pam-auth-update --package --enable winbind mkhomedir doors-ad-foto
+
+  if [ -d /etc/sddm.conf.d ] || command -v sddm >/dev/null 2>&1; then
+    mkdir -p "$(dirname "$SDDM_CONF")"
+    cat > "$SDDM_CONF" <<'EOF'
+# Doors OS (doors-entrar-dominio): sem lista de usuários na tela de login; abre no campo de
+# usuário com o último que entrou já preenchido. Os usuários locais entram digitando o nome.
+[Users]
+MaximumUid=999
+RememberLastUser=true
+EOF
+    # tema Doors (doors-kde-settings): igual ao Breeze, mas mostra a foto de quem foi digitado
+    # (a do último usuário já aparece), escolhida em Configurações > Usuários
+    if [ -f /usr/share/sddm/themes/doors/Main.qml ] && [ -d /usr/share/sddm/themes/breeze ]; then
+      cat >> "$SDDM_CONF" <<'EOF'
+
+[Theme]
+Current=doors
+EOF
+      # fotos escolhidas em Configurações > Usuários, legíveis pela tela de login
+      rodar systemctl enable --now doors-fotos-login.path doors-fotos-login.service
+    fi
+  fi
+
+  local i
+  for i in $(seq 1 20); do wbinfo -t >/dev/null 2>&1 && break; sleep 1; done
+
+  passo "Testando..."
+  rodar wbinfo -t || erros="$erros
+• winbind não conversa com o servidor (wbinfo -t)"
+  if getent passwd "$admin" >>"$LOG" 2>&1; then
+    rodar id "$admin"
+  else
+    erros="$erros
+• usuário $admin ainda não aparece (getent passwd); às vezes leva alguns segundos"
+  fi
+  grep -q pam_winbind /etc/pam.d/common-auth || erros="$erros
+• login pelo domínio não ficou ligado no PAM"
+  grep -q pam_mkhomedir /etc/pam.d/common-session || erros="$erros
+• criação da pasta pessoal não ficou ligada"
+  ip=$(ip -4 -o addr show dev "$placa" 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)
+  host "$nome.$dominio" >>"$LOG" 2>&1 || erros="$erros
+• $nome.$dominio ainda não aparece no DNS (pode demorar alguns minutos)"
+  fechar_progresso
+
+  resumo="Computador: $nome.$dominio (IP ${ip:-?} na placa $placa)
+Domínio: $realm"
+  # pasta do scanner criada antes do ingresso: o nome do PC pode ter mudado e os usuários do
+  # domínio só existem agora
+  if [ -f /etc/samba/doors-scanner.conf ]; then
+    local pc; pc=$(printf '%s' "$nome" | tr 'a-z' 'A-Z')
+    resumo="$resumo
+
+Pasta do scanner — confira na impressora:
+  caminho: \\\\${ip:-$pc}\\scanner   (ou \\\\$pc\\scanner)
+  usuário: $pc\\impressora   (nunca o domínio da empresa)
+Para os usuários do domínio abrirem as digitalizações, abra \"Pasta do scanner\" de novo
+e digite os usuários (ex.: d123456)."
+  fi
+  if [ -n "$erros" ]; then
+    aviso "O computador entrou no domínio, mas alguns testes não passaram:$erros
+
+$resumo
+Detalhes em $LOG"
+  else
+    aviso "Pronto! Este computador está no domínio.
+
+$resumo
+
+Saia da sessão (ou reinicie) e entre com o usuário da rede, sem o domínio na frente
+(ex.: d123456). Se a tela mostrar uma lista, use \"Outro...\" e digite o nome;
+nas próximas vezes o último usuário que entrou já aparece preenchido."
+  fi
+}
+
+# já está num domínio: mostra qual e oferece remover (ou cancelar sem mexer em nada)
+ja_no_dominio() {
+  local realm ligacao
+  realm=$(sed -n 's/^[[:space:]]*realm[[:space:]]*=[[:space:]]*//p' /etc/samba/smb.conf | head -1)
+  if net ads testjoin >/dev/null 2>&1; then ligacao="OK"; else ligacao="sem resposta do servidor (sem rede? DNS?)"; fi
+  confirmar "Este computador já está no domínio ${realm:-?}.
+
+• nome: $(hostname -f 2>/dev/null || hostname)
+• ligação com o servidor: $ligacao
+
+Para colocá-lo em outro domínio (ou trocar o nome), remova primeiro." "Remover do domínio"
+  sair
+}
+
+case "${1:-}" in
+  --estado) estado ;;
+  --sair)   sair ;;
+  "")       if no_dominio; then ja_no_dominio; else entrar; fi ;;
+  *) echo "uso: $0 [--estado|--sair]" >&2; exit 1 ;;
+esac
+exit 0
