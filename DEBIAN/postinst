@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+case "$1" in
+  configure|triggered)
+    /usr/lib/doors/kde-menu-colorido || true
+    ;;
+esac
+if [ "$1" = configure ]; then
+  # fotos dos usuários na tela de login: vigia o AccountsService
+  systemctl enable doors-fotos-login.path >/dev/null 2>&1 || true
+  /usr/lib/doors/fotos-login || true
+  # tela de login do Doors (na primeira instalação; depois respeita a escolha do admin)
+  if [ -z "$2" ]; then
+    mkdir -p /etc/sddm.conf.d
+    [ -f /etc/sddm.conf.d/20-doors-tema.conf ] || cat > /etc/sddm.conf.d/20-doors-tema.conf <<'C'
+# Doors OS: tela de login do Doors e teclado numérico ligado
+[Theme]
+Current=doors
+
+[General]
+Numlock=on
+C
+    # tela de login em Wayland: o Num Lock vem do kcminputrc do usuário sddm
+    if getent passwd sddm >/dev/null; then
+      h=$(getent passwd sddm | cut -d: -f6)
+      mkdir -p "$h/.config"
+      [ -f "$h/.config/kcminputrc" ] || printf '[Keyboard]\nNumLock=0\n' > "$h/.config/kcminputrc"
+      chown -R sddm: "$h/.config" 2>/dev/null || true
+    fi
+  fi
+fi
+exit 0

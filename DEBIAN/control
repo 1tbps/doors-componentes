@@ -1,0 +1,15 @@
+Package: doors-kde-tema
+Version: @VERSION@
+Architecture: all
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Section: kde
+Priority: optional
+Depends: plasma-desktop, breeze, sddm-theme-breeze, kde-config-gtk-style, breeze-gtk-theme
+Recommends: doors-kwin-cantos
+Homepage: https://github.com/1tbps/doors-os-ubuntu
+Description: aparência do Doors OS no KDE Plasma
+ Temas globais Doors Claro e Doors Escuro (base Breeze, painel translúcido,
+ aplicativos GTK acompanham), menu com ícones coloridos nas categorias,
+ tela de login do Doors (foto do usuário digitado, para computadores no
+ domínio, e teclado numérico ligado) e padrões do KWin (transparência,
+ desfoque e contorno colorido nas janelas).

@@ -1,0 +1,40 @@
+# Doors OS: padrões do KWin para usuários novos.
+# Transparência e Desfoque ligados (o painel translúcido desfoca o que está atrás).
+# Janelas sem borda grossa: o contorno colorido e os cantos arredondados vêm do efeito
+# "Rounded Corners" (pacote doors-kwin-cantos).
+[Plugins]
+blurEnabled=true
+translucencyEnabled=true
+kwin4_effect_shapecornersEnabled=true
+
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+BorderSize=None
+BorderSizeAuto=false
+
+# Janela ativa: contorno de 3 px na cor de destaque (segue a cor escolhida nas Configurações);
+# inativa: mesma espessura em cinza médio. Sem brilho e sem sombra colorida (deram rastro com
+# "Janelas gelatinosas").
+[Round-Corners]
+Size=10
+InactiveCornerRadius=10
+OutlineThickness=3
+InactiveOutlineThickness=3
+ActiveOutlineUsePalette=true
+ActiveOutlineUseCustom=false
+ActiveOutlinePalette=12
+ActiveOutlineAlpha=255
+InactiveOutlineUsePalette=false
+InactiveOutlineUseCustom=true
+InactiveOutlineColor=128,128,128
+InactiveOutlineAlpha=255
+SecondOutlineThickness=0
+InactiveSecondOutlineThickness=0
+OuterOutlineThickness=0
+InactiveOuterOutlineThickness=0
+UseNativeDecorationShadows=false
+ShadowSize=0
+InactiveShadowSize=0
+ActiveShadowAlpha=0
+InactiveShadowAlpha=0

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+if [ "$1" = purge ] || [ "$1" = remove ]; then
+  rm -rf /usr/share/doors/kde-menu /var/lib/doors/fotos-login
+  rm -f /etc/sddm.conf.d/20-doors-tema.conf
+fi
+exit 0

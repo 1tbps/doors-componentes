@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Doors OS Project" } ],
+        "Category": "",
+        "Description": "Tema claro do Doors OS: janelas, painel e menu claros, destaque azul",
+        "Id": "org.doors.claro.desktop",
+        "License": "GPLv2+",
+        "Name": "Doors Claro",
+        "Website": "https://github.com/1tbps/doors-os-ubuntu"
+    }
+}
