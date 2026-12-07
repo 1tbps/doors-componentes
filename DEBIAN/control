@@ -1,0 +1,13 @@
+Package: doors-oh-my-bash
+Version: @VERSION@
+Architecture: all
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Section: shells
+Priority: optional
+Depends: bash
+Recommends: git, bash-completion
+Homepage: https://github.com/ohmybash/oh-my-bash
+Description: Oh My Bash no terminal dos novos usuários (Doors OS)
+ Oh My Bash (licença MIT) instalado para todo o sistema em /usr/share/oh-my-bash,
+ numa versão fixa. O /etc/skel/.bashrc do Doors liga o Oh My Bash (tema "font"),
+ então todo usuário novo já entra com ele, inclusive os usuários do domínio.
