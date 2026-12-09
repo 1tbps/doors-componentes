@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 if [ "$1" = configure ]; then
-  for t in /usr/share/icons/kora /usr/share/icons/kora-pgrey; do
+  for t in /usr/share/icons/kora /usr/share/icons/kora-pgrey /usr/share/icons/Colloid /usr/share/icons/Colloid-Light /usr/share/icons/Colloid-Dark; do
     [ -d "$t" ] && gtk-update-icon-cache -q -f "$t" 2>/dev/null || true
   done
 fi
