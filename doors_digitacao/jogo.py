@@ -23,6 +23,7 @@ class Tipo:
     acentos: str = SEM
     maiusculas: bool = False
     frases: bool = False  # corrida: frases inteiras
+    frases_de: str = ""  # corrida: "curtas", "simples" ou "acentos" (frases mais fáceis)
 
 
 @dataclass(frozen=True)
@@ -58,9 +59,9 @@ FASES = {
         Fase("Mestre da lâmina", "Rápidas, longas e com maiúscula", Tipo(min=3, acentos=TANTO, maiusculas=True), 4.0, 1.4, 6, 28),
     ],
     CORRIDA: [
-        Fase("Trilha do parque", "Palavras curtas", Tipo(min=2, max=5), 10, 110, 1, 0),
-        Fase("Beira-rio", "Palavras médias", Tipo(min=3, max=7), 14, 150, 1, 0),
-        Fase("Centro da cidade", "Acentos e ç", Tipo(min=2, max=9, acentos=TANTO), 16, 170, 1, 0),
+        Fase("Trilha do parque", "Frases curtas", Tipo(min=2, max=6, frases_de="curtas"), 10, 110, 1, 0),
+        Fase("Beira-rio", "Frases simples", Tipo(min=2, max=10, frases_de="simples"), 14, 150, 1, 0),
+        Fase("Centro da cidade", "Frases com acentos e ç", Tipo(min=2, max=12, acentos=TANTO, frases_de="acentos"), 16, 170, 1, 0),
         Fase("Subida da serra", "Frases", Tipo(frases=True), 20, 200, 1, 0),
         Fase("Estrada longa", "Frases", Tipo(frases=True), 25, 260, 1, 0),
         Fase("Sprint final", "Frases", Tipo(frases=True), 32, 320, 1, 0),
@@ -482,36 +483,36 @@ class Corrida(_Base):
             fase = 0
             self.fase = 0
         f = self.info()
-        if f.tipo.frases:
-            partes = frases(l, semente, int(f.intervalo)).split(" ")
-        else:
-            b = banco(f.tipo, l)
-            partes = []
-            while sum(len(p) + 1 for p in partes) < f.intervalo:
-                partes.append(b[self.sorteio.ate(len(b))])
-        # brindes de tempo: palavras difíceis no meio do percurso; quem digitar sem errar ganha segundos
-        dificeis = banco(Tipo(min=max(8, f.tipo.max + 1) if not f.tipo.frases else 9,
-                              acentos=TANTO, maiusculas=f.tipo.maiusculas or f.tipo.frases), l)
-        n_brindes = 2 + self.sorteio.ate(2)
-        lugares = sorted({2 + self.sorteio.ate(max(1, len(partes) - 3)) for _ in range(n_brindes)})
-        for k in reversed(lugares):
-            partes.insert(k, "\0" + dificeis[self.sorteio.ate(len(dificeis))])
-        texto, self.brindes = "", []  # brindes: [início, fim, segundos, estado] (estado: None, True, False)
-        for p in partes:
-            if texto:
-                texto += " "
-            if p.startswith("\0"):
-                p = p[1:]
-                self.brindes.append([len(texto), len(texto) + len(p), 3 + len(p) // 3, None])
-            texto += p
+        # sempre frases com sentido: curtas e sem acento nas primeiras fases, completas depois
+        lista = {"curtas": textos.FRASES_CURTAS, "simples": textos.FRASES_SIMPLES,
+                 "acentos": textos.FRASES_ACENTOS}.get(f.tipo.frases_de, textos.FRASES)
+        if lista is not textos.FRASES:  # começa com maiúscula e termina com ponto, para separar as frases
+            lista = [_maiuscula(x) + "." for x in lista]
+        texto = frases(l, semente, int(f.intervalo), lista)
+        # brindes de tempo: as palavras mais longas do percurso; quem digitar sem errar ganha segundos
+        palavras, k = [], 0
+        for w in texto.split(" "):
+            nucleo = w.rstrip(".,:;!?")
+            palavras.append((k, k + len(nucleo)))
+            k += len(w) + 1
+        candidatas = [i for i in range(2, len(palavras)) if palavras[i][1] - palavras[i][0] >= 5]
+        candidatas.sort(key=lambda i: palavras[i][0] - palavras[i][1])
+        escolhidas = []
+        for i in candidatas[:8]:
+            if all(abs(i - j) > 3 for j in escolhidas) and len(escolhidas) < 2 + self.sorteio.ate(2):
+                escolhidas.append(i)
+        # brindes: [início, fim, segundos, estado] (estado: None, True, False)
+        self.brindes = []
+        for i in sorted(escolhidas):
+            a, b = palavras[i]
+            self.brindes.append([a, b, 3 + (b - a) // 3, None])
         self.texto = texto
         self.pos = 0
         self.erros = 0
         self.teclas = 0
         self.meta_ppm = meta_corrida(self.fase, self.dificuldade)
-        # tempo para chegar: no ritmo da meta, com folga (de 25% no muito fácil a 5% no muito difícil; sem contar os brindes)
-        normal = len(texto) - sum(b[1] - b[0] for b in self.brindes)
-        self.limite = normal / (self.meta_ppm * 5 / 60) * self.ajuste.folga
+        # tempo para chegar: no ritmo da meta, com folga (de 25% no muito fácil a 5% no muito difícil)
+        self.limite = len(texto) / (self.meta_ppm * 5 / 60) * self.ajuste.folga
         self.bonus = 0.0  # segundos ganhos nos brindes
         self.corrido = 0.0  # tempo de corrida (sem a abertura)
         self.mostrado = 0.0  # posição desenhada (anda suave atrás de pos)

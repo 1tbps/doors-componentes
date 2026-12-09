@@ -245,6 +245,22 @@ class TesteJogos(unittest.TestCase):
         pr = Progresso.de_texto(Progresso(dificuldade=jogo.DIFICIL).para_texto())
         self.assertEqual(pr.dificuldade, jogo.DIFICIL)
 
+    def test_frases_com_sentido(self):
+        from doors_digitacao import textos
+        c = jogo.Corrida(0, ABNT2, 5)
+        curtas = {jogo._maiuscula(f) + "." for f in textos.FRASES_CURTAS}
+        resto = c.texto
+        while resto:  # o texto é só uma sequência de frases do banco
+            f = next((f for f in curtas if resto.startswith(f)), None)
+            self.assertIsNotNone(f, resto)
+            resto = resto[len(f):].lstrip()
+        for a, b, _, _ in c.brindes:  # brindes são palavras inteiras do texto
+            self.assertTrue(c.texto[a:b].isalpha())
+            self.assertIn(c.texto[a - 1], " ")
+        t = licoes.texto(13, ABNT2, 4, 120)  # maiúsculas: frases
+        self.assertTrue(t[0].isupper() and t.split(" ")[0] != t)
+        self.assertIn(".", t)
+
     def test_fatiar_sobe_e_desce(self):
         p = jogo.Fatiar(1, ABNT2, 7)
         _jogar(p)

@@ -12,7 +12,12 @@ doors-digitacao (0.4.0~dev1) stonking; urgency=medium
     corre enquanto você digita; palavras-brinde difíceis dão segundos extras).
   * Jogos com cinco níveis de dificuldade (Muito fácil, que é o ritmo
     original de cada fase, Fácil, Normal, Difícil e Muito difícil), escolhidos
-    antes da fase e guardados para a próxima vez. Texto da corrida em fonte
+    antes da fase e guardados para a próxima vez.
+  * Frases com sentido no lugar de palavras soltas: na corrida (frases
+    curtas e simples nas primeiras fases, com acentos na terceira; os brindes
+    de tempo são as palavras mais longas do próprio texto) e nas lições de
+    maiúsculas, acentos, ç, números e nas de teclas assim que as letras
+    aprendidas já formam frases. Texto da corrida em fonte
     monoespaçada (o destaque do caractere atual encaixa certo, inclusive no
     espaço).
   * Música das lições: "Coffee Ring Notebook" (Open Lo-Fi, CC0). Músicas

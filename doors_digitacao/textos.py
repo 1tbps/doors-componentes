@@ -65,3 +65,83 @@ FRASES = [
     "Respire fundo, relaxe os ombros e deixe os dedos encontrarem o caminho.",
     "Na escola, aprendemos que ler todos os dias abre portas para o mundo.",
 ]
+
+# Frases com sentido para os níveis mais fáceis (corrida, lições). Todas em minúsculas e sem
+# pontuação; as "curtas" só têm palavras de até 6 letras; "curtas" e "simples" não têm
+# acento nem ç (servem para quem ainda não aprendeu essas teclas).
+FRASES_CURTAS = [
+    "o gato subiu no muro", "a bola caiu no rio", "meu pai faz um bolo", "o sol nasce cedo",
+    "a lua brilha no mar", "ana tem uma gata", "o vento leva a folha", "eu gosto de suco de uva",
+    "a casa tem uma porta azul", "o pato nada no lago", "leia um livro por dia", "o carro para no sinal",
+    "a festa foi boa", "meu tio mora na serra", "a rosa tem cheiro bom", "o peixe nada no rio",
+    "a vaca come capim", "eu tomo suco de manga", "o trem passa pela vila", "a menina pula corda",
+    "o menino joga bola", "a chuva molha a rua", "ele abriu a janela", "ela fechou a porta",
+    "o time ganhou o jogo", "a mesa tem seis pratos", "o fogo aquece a sala", "a nuvem cobre o sol",
+    "o rato fugiu do gato", "a mala ficou no carro", "eu vou ao parque", "o dia foi longo",
+    "a noite foi fria", "tudo deu certo hoje", "o barco saiu cedo", "minha tia faz doce de leite",
+    "o lobo uiva para a lua", "a flor abriu no jardim", "o papel caiu da mesa", "ele toca piano",
+    "ela canta muito bem", "o sapo pula na lagoa", "a escola abre cedo", "o livro tem uma capa verde",
+    "vamos ao cinema hoje", "o cheiro do bolo enche a casa", "a pipa voa alto", "o urso come mel",
+    "abra a porta e entre", "feche a janela antes de sair", "o dedo fica sobre a tecla",
+]
+
+FRASES_SIMPLES = [
+    "o cachorro dormiu perto da porta da cozinha", "o mercado abre cedo e fecha tarde",
+    "o vizinho plantou um limoeiro no quintal", "a menina escreveu uma carta para o primo",
+    "os meninos jogaram futebol depois da aula", "o motorista parou o carro perto da escola",
+    "a cozinha ficou cheirando a bolo de cenoura", "o gato preto subiu no telhado da casa",
+    "ontem choveu muito e a rua ficou alagada", "o computador novo chegou numa caixa grande",
+    "vamos estudar juntos para a prova de sexta", "o passarinho fez um ninho no galho mais alto",
+    "o padeiro acorda cedo para assar os biscoitos", "a biblioteca fica aberta durante a tarde",
+    "o jardineiro cortou a grama e regou as flores", "meu amigo trouxe um presente para a festa",
+    "o trem chegou atrasado mais uma vez", "a cidade acordou coberta de neblina",
+    "os alunos ficaram quietos durante a leitura", "o cientista observou as estrelas com uma luneta",
+    "a enfermeira cuidou do paciente com carinho", "o pescador voltou com o barco cheio de peixes",
+    "a costureira fez um vestido azul para a noiva", "o bombeiro subiu a escada para salvar o gato",
+    "o carteiro entregou todas as cartas logo cedo", "depois do jantar contamos piadas na varanda",
+    "quem treina todo dia digita sem olhar para o teclado", "mantenha os dedos na fileira do meio",
+    "a janela da sala ficou aberta a noite toda", "o vento forte derrubou as folhas secas",
+    "a banda tocou durante toda a festa", "o menino guardou os brinquedos na caixa",
+    "a vizinha fez um bolo de chocolate para todos", "o cavalo correu pelo campo verde",
+    "os primos brincaram no quintal o dia inteiro", "o pintor deixou a parede amarela",
+    "a padaria vende biscoitos e bolos", "meu primo aprendeu a nadar no clube",
+    "a turma visitou o museu da cidade", "o professor pediu para todos sentarem",
+]
+
+# Com acentos e ç (corrida "Centro da cidade", lições de acentos e de ç).
+FRASES_ACENTOS = [
+    "a criança comeu maçã no café da manhã", "você já visitou o pantanal",
+    "o avião pousou às três horas da tarde", "a lição de hoje é sobre acentos",
+    "minha mãe faz o melhor pão de queijo", "o ônibus parou na praça da estação",
+    "não esqueça o casaco na escola", "a música começou e todos cantaram juntos",
+    "o médico pediu exames de saúde", "a família viajou para o nordeste no verão",
+    "o coração bate mais forte na corrida", "a avó contou uma história antiga",
+    "o pássaro fez o ninho na árvore", "a atenção é o segredo da digitação",
+    "o café está quente e o pão está fresco", "o açúcar acabou e o suco ficou azedo",
+    "o português tem acentos e cedilha", "as crianças brincam na calçada até o anoitecer",
+    "o espetáculo começou às oito horas", "a ponte é longa e o rio é profundo",
+    "o técnico explicou a lição com calma", "o irmão mais velho estuda química",
+    "a única saída era pela janela da cozinha", "o time de vôlei treinou três horas",
+    "as férias começam na próxima semana", "o caminhão trouxe as cadeiras da reunião",
+    "o mapa mostra o caminho até a fazenda", "a lâmpada queimou e a sala ficou escura",
+    "o jacaré tomava sol na beira do rio", "a canção falava de amor e saudade",
+    "a informação chegou pelo rádio", "o pé de feijão cresceu muito rápido",
+    "a direção do vento mudou de repente", "o país inteiro torceu pela seleção",
+    "a apresentação foi um sucesso", "a máquina de lavar fez um barulho estranho",
+    "o ônibus estava lotado às seis da manhã", "a ação começa quando você aperta a tecla",
+    "o órgão da igreja tocou no casamento", "você pode me emprestar o lápis",
+    "a cebola e o alho dão sabor à comida", "o almoço de domingo reúne a família",
+]
+
+# Com números (lição de números).
+FRASES_NUMEROS = [
+    "o ônibus 875 passa às 7 horas", "comprei 12 ovos e 3 litros de leite", "a sala 204 fica no segundo andar",
+    "o jogo terminou 2 a 1", "o livro tem 320 páginas", "moro no número 58 da rua das flores",
+    "a reunião começa às 14 horas", "faltam 30 dias para as férias", "o trem sai da plataforma 9",
+    "a turma tem 25 alunos", "o bolo leva 4 ovos e 2 xícaras de farinha", "meu telefone tem 11 dígitos",
+    "o prédio tem 15 andares", "a corrida tem 5 quilômetros", "nasci em 1990 numa cidade pequena",
+    "o filme dura 2 horas e 10 minutos", "paguei 45 reais na conta de luz", "a loja abre às 8 e fecha às 18",
+    "o ano tem 365 dias e 12 meses", "a senha tem 6 números", "o time marcou 3 gols em 10 minutos",
+    "a estrada tem 80 quilômetros de curvas", "o ônibus 701 vai até o centro", "guardei 100 fotos no computador",
+    "a festa será no dia 21",
+]

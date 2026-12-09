@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from .teclado import ABNT2, adaptar, digitavel
-from .textos import FRASES, PALAVRAS
+from .textos import FRASES, FRASES_ACENTOS, FRASES_CURTAS, FRASES_NUMEROS, FRASES_SIMPLES, PALAVRAS
 
 TECLAS, MAIUSCULAS, ACENTOS, NUMEROS, FRASES_T = "teclas", "maiusculas", "acentos", "numeros", "frases"
 
@@ -91,11 +91,43 @@ def _capitalizar(p):
     return p[:1].upper() + p[1:]
 
 
+def _cabem(lista, permitidas, l):
+    """Frases da lista que só usam letras permitidas (já adaptadas ao layout)."""
+    v = []
+    for f in lista:
+        a = adaptar(l, f)
+        if a and all(c == " " or c.lower() in permitidas or c.isdigit() for c in a) and a not in v:
+            v.append(a)
+    return v
+
+
+def _sortear(lista, r, tamanho, inicio=0):
+    """Frases sorteadas sem repetir (repete só quando acabam), até somar `tamanho` caracteres."""
+    v, usadas = [], set()
+    total = inicio
+    while total < tamanho and lista:
+        if len(usadas) == len(lista):
+            usadas.clear()
+        k = r.ate(len(lista))
+        if k in usadas:
+            continue
+        usadas.add(k)
+        v.append(lista[k])
+        total += len(lista[k]) + 1
+    return v
+
+
+def acentos_ate(i):
+    """Acentos e ç ensinados até a lição `i`."""
+    return "".join(li.novas for li in LICOES[: i + 1] if li.tipo == ACENTOS)
+
+
 def texto(i, l, semente, tamanho):
     """Texto do exercício da lição `i` (cerca de `tamanho` caracteres)."""
     li = LICOES[i]
     r = Sorteio(semente ^ (i * 7919))
     partes = []
+    com_frases = False
 
     def total():
         return sum(len(s) + 1 for s in partes)
@@ -108,7 +140,14 @@ def texto(i, l, semente, tamanho):
             partes.append(c * 3)
         for _ in range(4):
             partes.append("".join(nov[r.ate(len(nov))] for _ in range(2 + r.ate(3))))
-        # 2) palavras com as letras liberadas (ou combinações, se ainda houver poucas)
+        # 2) frases com sentido, quando as letras liberadas já dão para escrever algumas
+        fs = _cabem(FRASES_CURTAS + FRASES_SIMPLES, lib, l)
+        com_frases = len(fs) >= 6
+        if com_frases:
+            pont = "," in lib
+            for k, f in enumerate(_sortear(fs, r, tamanho, total())):
+                partes.append(f + (("." if k % 2 else ",") if pont else ""))
+        # 3) senão, palavras com as letras liberadas (ou combinações, se ainda houver poucas)
         ws = _palavras_com(lib, l)
         while total() < tamanho:
             if len(ws) >= 4 and r.ate(3) > 0:
@@ -123,30 +162,25 @@ def texto(i, l, semente, tamanho):
                         s += lib[r.ate(len(lib))]
                 partes.append(s)
     elif li.tipo == MAIUSCULAS:
-        ws = _palavras_com(liberadas(i, l) + ["ç"], l)
-        while total() < tamanho:
-            w = ws[r.ate(len(ws))]
-            partes.append(_capitalizar(w) if r.ate(2) == 0 else w)
+        # frases começando com maiúscula e terminando com ponto
+        fs = _cabem(FRASES_CURTAS + FRASES_SIMPLES, liberadas(i, l), l)
+        partes += [_capitalizar(f) + "." for f in _sortear(fs, r, tamanho)]
     elif li.tipo == ACENTOS:
-        marcas = set(li.novas)
-        ws = [adaptar(l, p) for p in PALAVRAS if any(c in marcas for c in p)]
-        if not ws:
-            ws = _palavras_com(liberadas(i, l), l)
-        while total() < tamanho:
-            partes.append(ws[r.ate(len(ws))])
+        # frases com os acentos (ou o ç) desta lição, usando só o que já foi ensinado
+        marcas = set(adaptar(l, li.novas))
+        perm = set(liberadas(i, l)) | set(acentos_ate(i)) | {"ç"}
+        fs = [f for f in _cabem(FRASES_ACENTOS, perm, l) if not marcas or any(c in marcas for c in f)]
+        if len(fs) < 4:  # layout sem acentos: as frases viram texto sem acento
+            fs = _cabem(FRASES_ACENTOS, perm | set("áéíóúãõâêôàç"), l)
+        partes += [_capitalizar(f) + "." for f in _sortear(fs, r, tamanho)]
     elif li.tipo == NUMEROS:
-        ws = _palavras_com(liberadas(i, l), l)
-        while total() < tamanho:
-            if r.ate(2) == 0:
-                n = 1 + r.ate(4)
-                partes.append("".join(chr(ord("0") + r.ate(10)) for _ in range(n)))
-            else:
-                partes.append(ws[r.ate(len(ws))])
+        fs = _cabem(FRASES_NUMEROS, set(liberadas(i, l)) | set(acentos_ate(i)) | set("çà"), l)
+        partes += [_capitalizar(f) + "." for f in _sortear(fs, r, tamanho)]
     else:
         return frases(l, semente, tamanho)
     s = " ".join(partes)
     # vírgula e ponto: espalha nas palavras a partir da lição deles
-    if li.tipo == TECLAS and "," in liberadas(i, l):
+    if li.tipo == TECLAS and "," in liberadas(i, l) and not com_frases:
         palavras = s.split(" ")
         for k in range(3, len(palavras), 4):
             palavras[k] += "," if r.ate(2) == 0 else "."
@@ -154,14 +188,6 @@ def texto(i, l, semente, tamanho):
     return "".join(c for c in s if digitavel(l, c)).strip()
 
 
-def frases(l, semente, tamanho):
-    """Frases sorteadas (testes de velocidade e última lição)."""
-    r = Sorteio(semente)
-    v, usadas = [], []
-    while sum(len(s) + 1 for s in v) < tamanho and len(usadas) < len(FRASES):
-        k = r.ate(len(FRASES))
-        if k in usadas:
-            continue
-        usadas.append(k)
-        v.append(adaptar(l, FRASES[k]))
-    return " ".join(v)
+def frases(l, semente, tamanho, lista=FRASES):
+    """Frases sorteadas (testes de velocidade, última lição e corrida)."""
+    return " ".join(_sortear([adaptar(l, f) for f in lista], Sorteio(semente), tamanho))
