@@ -18,8 +18,8 @@ BorderSizeAuto=false
 # inativa: mesma espessura em cinza médio. Sem brilho e sem sombra colorida (deram rastro com
 # "Janelas gelatinosas").
 [Round-Corners]
-Size=10
-InactiveCornerRadius=10
+Size=16
+InactiveCornerRadius=16
 OutlineThickness=3
 InactiveOutlineThickness=3
 ActiveOutlineUsePalette=true

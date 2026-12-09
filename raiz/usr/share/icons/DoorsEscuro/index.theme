@@ -4,7 +4,7 @@ Comment=Ícones do Doors OS (elementary-xfce, os mesmos do Xubuntu)
 Inherits=elementary-xfce-dark,elementary-xfce,breeze-dark,breeze,Adwaita,hicolor
 # Precisa de ao menos uma pasta própria: sem "Directories", o Qt (Plasma) considera o tema
 # inválido e cai direto no hicolor, e quase todos os ícones somem no KDE.
-Directories=scalable/apps,status/22
+Directories=scalable/apps,status/16,status/22,status/24,devices/16,devices/22,devices/24,actions/16,actions/22,actions/24
 Example=folder
 
 [scalable/apps]
@@ -14,12 +14,50 @@ MaxSize=512
 Type=Scalable
 Context=Applications
 
-# Ícones da bandeja (rede, Bluetooth, bateria...): monocromáticos do Breeze, que o Plasma pinta
-# com a cor do texto do painel. Ficam em /usr/share/doors/kde-menu/icons/DoorsEscuro/status/22 (só no
-# XDG_DATA_DIRS do Plasma; ver /usr/lib/doors/kde-menu-colorido).
+# Ícones da bandeja (rede, Bluetooth, brilho, volume...): do Breeze, todos da mesma família.
+# Ficam em /usr/share/doors/kde-menu/icons/DoorsEscuro/ (só no XDG_DATA_DIRS do Plasma; ver
+# /usr/lib/doors/kde-menu-colorido).
+[status/16]
+Size=16
+Type=Fixed
+Context=Status
+
 [status/22]
 Size=22
-MinSize=16
-MaxSize=32
-Type=Scalable
+Type=Fixed
 Context=Status
+
+[status/24]
+Size=24
+Type=Fixed
+Context=Status
+
+[devices/16]
+Size=16
+Type=Fixed
+Context=Devices
+
+[devices/22]
+Size=22
+Type=Fixed
+Context=Devices
+
+[devices/24]
+Size=24
+Type=Fixed
+Context=Devices
+
+[actions/16]
+Size=16
+Type=Fixed
+Context=Actions
+
+[actions/22]
+Size=22
+Type=Fixed
+Context=Actions
+
+[actions/24]
+Size=24
+Type=Fixed
+Context=Actions

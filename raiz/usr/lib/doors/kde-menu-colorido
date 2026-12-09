@@ -14,15 +14,24 @@ for f in "$O"/kf5-*.directory; do
   sed 's/^\(Icon=.*\)-symbolic$/\1/' "$f" > "$D/$(basename "$f")"
 done
 
-# Bandeja do Plasma: ícones de status (rede, Bluetooth, bateria...) monocromáticos, como o volume
-# e as notificações. Os temas Doors herdam o elementary-xfce, cujos ícones de status são coloridos.
-# Cópias dos ícones de status do Breeze escuro (o Plasma recolore pela classe ColorScheme-Text).
-O=/usr/share/icons/breeze-dark/status/22
+# Bandeja do Plasma: ícones de status (rede, Bluetooth, brilho, bateria, volume...) todos
+# monocromáticos e da mesma família, do Breeze. Os temas Doors herdam o elementary-xfce, que tem
+# alguns desses ícones em cinza fixo: na dev 8 a bandeja ficou misturada (uns do Breeze, outros
+# do elementary). Doors (claro) recebe os do Breeze (traço escuro); Doors Escuro, os do Breeze
+# escuro (traço claro). O Plasma ainda recolore pela classe ColorScheme-Text.
+# Pastas copiadas: listadas também em Directories= dos index.theme de /usr/share/icons/Doors*.
 rm -rf /usr/share/doors/kde-menu/icons
-if [ -d "$O" ]; then
-  for t in Doors DoorsEscuro; do
-    D=/usr/share/doors/kde-menu/icons/$t/status/22
-    mkdir -p "$D"
-    cp -L "$O"/*.svg "$D/" 2>/dev/null || true  # links quebrados do Breeze não impedem o resto
+for par in Doors:breeze DoorsEscuro:breeze-dark; do
+  t=${par%%:*}; O=/usr/share/icons/${par#*:}
+  [ -d "$O" ] || continue
+  for dir in status/16 status/22 status/24; do  # status: todos
+    [ -d "$O/$dir" ] || continue
+    D=/usr/share/doors/kde-menu/icons/$t/$dir; mkdir -p "$D"
+    cp -L "$O/$dir"/*.svg "$D/" 2>/dev/null || true  # links quebrados do Breeze não impedem o resto
   done
-fi
+  for dir in devices/16 devices/22 devices/24 actions/16 actions/22 actions/24; do  # só os -symbolic
+    [ -d "$O/$dir" ] || continue
+    D=/usr/share/doors/kde-menu/icons/$t/$dir; mkdir -p "$D"
+    cp -L "$O/$dir"/*-symbolic.svg "$D/" 2>/dev/null || true
+  done
+done
