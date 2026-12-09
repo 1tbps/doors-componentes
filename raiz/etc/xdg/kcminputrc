@@ -3,3 +3,6 @@
 # O usuário ainda pode trocar em Configurações do sistema > Teclado.
 [Keyboard]
 NumLock=0
+
+[Mouse]
+cursorTheme=Bibata-Modern-Classic

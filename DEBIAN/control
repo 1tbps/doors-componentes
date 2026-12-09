@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: kde
 Priority: optional
-Depends: plasma-desktop, breeze, elementary-xfce-icon-theme, sddm-theme-breeze, kde-config-gtk-style, breeze-gtk-theme
+Depends: plasma-desktop, breeze, elementary-xfce-icon-theme, bibata-cursor-theme, sddm-theme-breeze, kde-config-gtk-style, breeze-gtk-theme
 Recommends: doors-kwin-cantos, doors-kwin-botoes
 Homepage: https://github.com/1tbps/doors-os-ubuntu
 Description: aparência do Doors OS no KDE Plasma

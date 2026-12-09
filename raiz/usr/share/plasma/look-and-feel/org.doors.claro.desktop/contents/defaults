@@ -14,7 +14,7 @@ name=doors
 Image=DoorsColina
 
 [kcminputrc][Mouse]
-cursorTheme=breeze_cursors
+cursorTheme=Bibata-Modern-Classic
 
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.sierrabreezeenhanced
