@@ -11,7 +11,7 @@ from .. import jogo
 from ..som import CALMA, CONCLUSAO, ERRO, ESPACO, JOGO, PALAVRA, TECLA, VIDA
 from .componentes import rotulo
 from .atleta import atleta
-from .estilo import OURO, Cores, alfa, estrela, fonte, mix, pintor
+from .estilo import OURO, Cores, alfa, estrela, fonte, fonte_mono, mix, pintor
 
 SONS = {jogo.TECLA: TECLA, jogo.ESPACO: ESPACO, jogo.ERRO: ERRO, jogo.PALAVRA: PALAVRA, jogo.VIDA: VIDA,
         jogo.PERDEU: VIDA, jogo.VENCEU: CONCLUSAO, jogo.BRINDE: PALAVRA}
@@ -500,8 +500,12 @@ class Tela(QWidget):
         p.setPen(QPen(alfa(QColor("#000"), 0.08), 1))
         p.setBrush(alfa(BRANCO, 0.94))
         p.drawRoundedRect(faixa, 16, 16)
-        f = fonte(22, QFont.Weight.DemiBold)
+        # monoespaçada: todo caractere (inclusive o espaço) tem a mesma largura, e o
+        # destaque do caractere atual encaixa certinho, como no treino
+        f = fonte_mono(21)
+        f.setWeight(QFont.Weight.DemiBold)
         fm = QFontMetricsF(f)
+        cw = fm.horizontalAdvance("M")
         p.setFont(f)
         # o caractere atual fica fixo um pouco à esquerda do meio; o texto anda
         base_x = faixa.left() + faixa.width() * 0.38
@@ -514,17 +518,17 @@ class Tela(QWidget):
         # para trás
         xs = {}
         for i in range(j.pos - 1, max(-1, j.pos - 60), -1):
-            x -= fm.horizontalAdvance(texto[i])
+            x -= cw
             xs[i] = x
         x = base_x
         for i in range(j.pos, min(len(texto), j.pos + 80)):
             xs[i] = x
-            x += fm.horizontalAdvance(texto[i])
+            x += cw
         for b in j.brindes:
             if b[0] in xs or b[1] - 1 in xs:
                 a = xs.get(b[0], faixa.left())
                 z = xs.get(b[1] - 1, faixa.right())
-                z += fm.horizontalAdvance(texto[b[1] - 1]) if (b[1] - 1) in xs else 0
+                z += cw if (b[1] - 1) in xs else 0
                 r = QRectF(a - 6, y - fm.ascent() - 4, z - a + 12, fm.height() + 8)
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(alfa(OURO, 0.28 if b[3] is not False else 0.08))
@@ -536,13 +540,19 @@ class Tela(QWidget):
                 p.setPen(alfa(tinta, 0.3))
                 p.drawText(QPointF(x, y), ch)
             elif i == j.pos:
-                adv = fm.horizontalAdvance(ch if ch != " " else "_")
-                r = QRectF(x - 2, y - fm.ascent() - 2, max(adv, fm.horizontalAdvance("n")) + 4, fm.height() + 4)
+                r = QRectF(x - 1, y - fm.ascent() - 2, cw + 2, fm.height() + 4)
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(VERMELHO if j.tropeco > 0.5 else c.destaque)
                 p.drawRoundedRect(r, 6, 6)
                 p.setPen(BRANCO)
-                p.drawText(QPointF(x, y), ch if ch != " " else "␣")
+                if ch != " ":
+                    p.drawText(QPointF(x, y), ch)
+                else:
+                    # o "␣" das fontes vem de outra fonte e transborda: desenhamos o nosso
+                    m = cw * 0.22
+                    yb = y + 1
+                    p.setPen(QPen(BRANCO, 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+                    p.drawPolyline([QPointF(x + m, yb - 6), QPointF(x + m, yb), QPointF(x + cw - m, yb), QPointF(x + cw - m, yb - 6)])
             else:
                 p.setPen(QColor("#7a4f00") if j.brinde_em(i) and j.brinde_em(i)[3] is None else tinta)
                 p.drawText(QPointF(x, y), ch)
