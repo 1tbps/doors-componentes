@@ -25,7 +25,9 @@ function ignorar(w) {
 function copia(r) { return { x: r.x, y: r.y, width: r.width, height: r.height }; }
 
 function igual(a, b, tol) {
-    return Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol
+    // Posição quase exata; no tamanho aceita a folga (apps de terminal arredondam para caber as letras)
+    var tolPos = Math.min(tol, 3);
+    return Math.abs(a.x - b.x) <= tolPos && Math.abs(a.y - b.y) <= tolPos
         && Math.abs(a.width - b.width) <= tol && Math.abs(a.height - b.height) <= tol;
 }
 
@@ -61,6 +63,7 @@ function aplicar(w, s, r, desmaximizar) {
     log("aplicar " + txt(r));
     s.pendente = r;            // até a janela chegar nesse tamanho, ignora os avisos repetidos do KWin
     s.espera = 0;
+    s.desde = Date.now();
     ocupado = true;
     if (desmaximizar) w.setMaximize(false, false);
     w.frameGeometry = r;
@@ -79,7 +82,7 @@ function mudou(w) {
 
     if (s.pendente) {
         if (igual(g, s.pendente, TOLERANCIA)) { s.pendente = null; return; }
-        if (++s.espera < 8) return;
+        if (++s.espera < 8 && Date.now() - s.desde < 1500) return;
         s.pendente = null;     // o KWin não chegou lá: segue a vida
     }
 
