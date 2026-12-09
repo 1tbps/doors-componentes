@@ -4,7 +4,7 @@ Efeito do KWin "Rounded Corners" (KDE-Rounded-Corners, de Matin Lotfaliei e cola
 GPL-3.0) que arredonda os cantos das janelas e desenha o contorno colorido do Doors OS.
 
 - `fonte/`: cópia do projeto original, commit `ad2247d` (7 dez 2026), sem mudanças.
-- Compilado durante a montagem da ISO por `scripts/compilar-cantos.sh`, contra o KWin da
+- Compilado durante a montagem da ISO por `scripts/compilar-kde.sh`, contra o KWin da
   versão do Ubuntu da ISO. **Precisa ser recompilado a cada versão nova do Plasma** (o pacote
   depende da versão exata do kwin-wayland).
 - Os padrões (contorno de 3 px na cor de destaque, inativa em cinza, sem sombra) ficam em
