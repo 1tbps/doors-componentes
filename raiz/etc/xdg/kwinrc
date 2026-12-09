@@ -7,6 +7,8 @@
 blurEnabled=true
 translucencyEnabled=true
 kwin4_effect_shapecornersEnabled=true
+# Janelas maximizadas com espaço em volta, estilo macOS (script doors-espaco-janelas)
+doors-espaco-janelasEnabled=true
 
 [org.kde.kdecoration2]
 library=org.kde.sierrabreezeenhanced
@@ -18,6 +20,11 @@ BorderSizeAuto=false
 # inativa: mesma espessura em cinza médio. Sem brilho e sem sombra colorida (deram rastro com
 # "Janelas gelatinosas").
 [Round-Corners]
+# Cantos e borda também em janelas lado a lado e maximizadas
+DisableRoundTile=false
+DisableOutlineTile=false
+DisableRoundMaximize=false
+DisableOutlineMaximize=false
 Size=16
 InactiveCornerRadius=16
 OutlineThickness=5
