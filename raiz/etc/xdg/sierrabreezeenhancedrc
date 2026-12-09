@@ -15,3 +15,6 @@ DrawBackgroundGradient=false
 DrawTitleBarSeparator=false
 UnisonHovering=true
 DrawBorderOnMaximizedWindows=false
+# Mesmo raio dos cantos do efeito (16 px = 8 x 2 px): sem isso a sombra/contorno da decoração fica
+# quadrada e aparece um "biquinho" atrás da curva.
+CornerRadius=8
