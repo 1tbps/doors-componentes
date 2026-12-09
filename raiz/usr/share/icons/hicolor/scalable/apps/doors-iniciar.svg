@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Pinguim do Doors OS (desenho próprio) -->
+  <ellipse cx="18" cy="58" rx="9" ry="4" fill="#f4a21c"/>
+  <ellipse cx="46" cy="58" rx="9" ry="4" fill="#f4a21c"/>
+  <path stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5" d="M32 3C21 3 15 12 15 23c0 6-6 13-6 22 0 9 9 14 23 14s23-5 23-14c0-9-6-16-6-22C49 12 43 3 32 3z" fill="#1e2126"/>
+  <path d="M32 22c-8 0-12 7-12 17 0 9 5 15 12 15s12-6 12-15c0-10-4-17-12-17z" fill="#ffffff"/>
+  <ellipse cx="26.5" cy="16" rx="4" ry="5" fill="#ffffff"/>
+  <ellipse cx="37.5" cy="16" rx="4" ry="5" fill="#ffffff"/>
+  <circle cx="27.5" cy="17" r="2.2" fill="#1e2126"/>
+  <circle cx="36.5" cy="17" r="2.2" fill="#1e2126"/>
+  <path d="M25 23c2-2 4.5-3 7-3s5 1 7 3c-2 2.5-4.5 4-7 4s-5-1.5-7-4z" fill="#f4a21c"/>
+</svg>

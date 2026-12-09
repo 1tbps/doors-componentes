@@ -4,7 +4,9 @@ var painel = new Panel;
 painel.location = "bottom";
 painel.height = 2 * Math.ceil(gridUnit * 2.5 / 2);
 painel.opacity = "translucent";
-painel.addWidget("org.kde.plasma.kickoff");
+var menu = painel.addWidget("org.kde.plasma.kickoff");
+menu.currentConfigGroup = ["General"];
+menu.writeConfig("icon", "doors-iniciar"); // pinguim do Doors
 var tarefas = painel.addWidget("org.kde.plasma.icontasks");
 tarefas.currentConfigGroup = ["General"];
 tarefas.writeConfig("launchers", [
