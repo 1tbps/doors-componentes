@@ -20,8 +20,8 @@ BorderSizeAuto=false
 [Round-Corners]
 Size=16
 InactiveCornerRadius=16
-OutlineThickness=3
-InactiveOutlineThickness=3
+OutlineThickness=5
+InactiveOutlineThickness=5
 ActiveOutlineUsePalette=true
 ActiveOutlineUseCustom=false
 ActiveOutlinePalette=12
