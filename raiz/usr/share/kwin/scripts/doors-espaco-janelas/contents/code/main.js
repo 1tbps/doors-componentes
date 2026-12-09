@@ -9,7 +9,7 @@
 var ESPACO = readConfig("espaco", 12);
 var ESPACO_BAIXO = readConfig("espacoBaixo", 18);   // um pouco mais em baixo, para não encostar no painel flutuante
 var TOLERANCIA = 48;            // apps de terminal arredondam o tamanho para caber as letras
-var estado = {};                // por janela: normal (tamanho antes), alvo (tamanho com espaço)
+var estado = {};                // por janela: normal (tamanho antes), maximizada, lado a lado
 var ocupado = false;
 var DEPURAR = readConfig("depurar", true);  // mensagens no journal (journalctl --user | grep doors-espaco)
 function log(t) { if (DEPURAR) print("doors-espaco: " + t); }
@@ -54,43 +54,55 @@ function aplicar(w, r) {
 function mudou(w) {
     if (ocupado || ignorar(w)) return;
     var k = chave(w);
-    var s = estado[k] || (estado[k] = { normal: null, alvo: null });
+    var s = estado[k] || (estado[k] = { normal: null, maximizada: false, lado: false, vezes: 0 });
     var g = copia(w.frameGeometry);
     var area = workspace.clientArea(KWin.MaximizeArea, w);
-    log(w.resourceClass + " geo=" + txt(g) + " area=" + txt(area) + " tile=" + w.quickTileMode + " alvo=" + (s.alvo ? txt(s.alvo) : "-"));
+    log(w.resourceClass + " geo=" + txt(g) + " area=" + txt(area) + " tile=" + w.quickTileMode
+        + " max=" + s.maximizada + " normal=" + (s.normal ? txt(s.normal) : "-"));
 
     if (igual(g, area, 0)) {
-        // Acabou de maximizar
-        if (s.alvo && s.normal && !s.lado) {           // já estava "maximizada com espaço": volta ao tamanho de antes
-            var volta = s.normal;
-            s.alvo = null;
-            aplicar(w, volta);
+        // O KWin acabou de maximizar (botão, duplo clique, Meta+cima, arrastar para cima)
+        s.lado = false;
+        if (s.maximizada && s.normal) {
+            // Já estava "maximizada com espaço": o mesmo botão restaura o tamanho de antes
+            s.maximizada = false;
+            aplicar(w, s.normal);
         } else {
-            s.lado = false;
-            s.alvo = comEspaco(area);
-            aplicar(w, s.alvo);
+            s.maximizada = true;
+            aplicar(w, comEspaco(area));
         }
         return;
     }
-    if (s.alvo && igual(g, s.alvo, TOLERANCIA)) return;   // é o nosso tamanho (ou quase)
     if (w.quickTileMode && w.quickTileMode !== 0) {
-        // Lado a lado: encaixa com espaço, sem mexer no "tamanho de antes".
-        // Se o KWin insistir em devolver o tamanho do bloco, desiste depois de 3 vezes (sem ficar em laço).
-        if (s.lado && (s.vezes || 0) >= 3) return;
-        s.vezes = s.lado ? (s.vezes || 0) + 1 : 1;
-        s.alvo = lados(g, area);
-        ocupado = true;
-        w.frameGeometry = s.alvo;
-        ocupado = false;
+        // Lado a lado: encaixa com espaço. Se o KWin insistir no tamanho do bloco,
+        // desiste depois de 3 vezes (sem ficar em laço).
+        var alvo = lados(g, area);
+        if (igual(g, alvo, TOLERANCIA)) return;
+        if (s.lado && s.vezes >= 3) return;
+        s.vezes = s.lado ? s.vezes + 1 : 1;
         s.lado = true;
+        s.maximizada = false;
+        ocupado = true;
+        w.frameGeometry = alvo;
+        ocupado = false;
         return;
     }
-    if (s.alvo) {
-        if (s.normal && igual(g, s.normal, 0)) return;  // passo intermediário do desmaximizar
-        s.alvo = null;                              // a pessoa moveu ou redimensionou
-        if (s.lado) { s.lado = false; return; }     // saiu do lado a lado: não guarda como "antes"
-    }
+    // Enquanto está maximizada com espaço ou lado a lado, os passos intermediários
+    // não contam como "tamanho de antes". Só a pessoa arrastando/redimensionando muda isso.
+    if (s.lado) { s.lado = false; s.vezes = 0; }   // saiu do lado a lado (ex.: Meta+baixo)
+    if (s.maximizada) return;
     s.normal = g;
+}
+
+function soltou(w) {
+    // A pessoa terminou de arrastar ou redimensionar: o tamanho atual vira o "normal"
+    var s = estado[chave(w)];
+    if (!s || ignorar(w)) return;
+    if (w.quickTileMode && w.quickTileMode !== 0) return;
+    s.maximizada = false;
+    s.lado = false;
+    s.normal = copia(w.frameGeometry);
+    log("soltou " + txt(s.normal));
 }
 
 function ligar(w) {
@@ -98,6 +110,7 @@ function ligar(w) {
     w.frameGeometryChanged.connect(function () { mudou(w); });
     w.maximizedChanged.connect(function () { mudou(w); });
     if (w.quickTileModeChanged) w.quickTileModeChanged.connect(function () { mudou(w); });
+    if (w.interactiveMoveResizeFinished) w.interactiveMoveResizeFinished.connect(function () { soltou(w); });
     mudou(w);
 }
 
