@@ -1,4 +1,4 @@
-// Doors OS: troca o ícone do botão Iniciar pelo pinguim (roda uma vez por usuário).
+// Doors OS: troca o ícone do botão Iniciar pela porta do Doors (roda uma vez por usuário).
 // Não mexe em quem já escolheu outro ícone.
 panels().forEach(function (p) {
   p.widgets("org.kde.plasma.kickoff").forEach(function (w) {
