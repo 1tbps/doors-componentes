@@ -3,6 +3,7 @@ set -e
 case "$1" in
   configure|triggered)
     /usr/lib/doors/kde-menu-colorido || true
+    /usr/lib/doors/apps-x11 || true
     ;;
 esac
 if [ "$1" = configure ]; then

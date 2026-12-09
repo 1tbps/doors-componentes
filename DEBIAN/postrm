@@ -2,6 +2,7 @@
 set -e
 if [ "$1" = purge ] || [ "$1" = remove ]; then
   rm -rf /usr/share/doors/kde-menu /var/lib/doors/fotos-login
+  grep -l "^# Doors OS: cópia de" /usr/local/share/applications/*.desktop 2>/dev/null | xargs -r rm -f
   rm -f /etc/sddm.conf.d/20-doors-tema.conf
 fi
 exit 0
