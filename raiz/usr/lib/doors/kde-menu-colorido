@@ -13,3 +13,16 @@ for f in "$O"/kf5-*.directory; do
   [ -f "$f" ] || continue
   sed 's/^\(Icon=.*\)-symbolic$/\1/' "$f" > "$D/$(basename "$f")"
 done
+
+# Bandeja do Plasma: ícones de status (rede, Bluetooth, bateria...) monocromáticos, como o volume
+# e as notificações. Os temas Doors herdam o elementary-xfce, cujos ícones de status são coloridos.
+# Cópias dos ícones de status do Breeze escuro (o Plasma recolore pela classe ColorScheme-Text).
+O=/usr/share/icons/breeze-dark/status/22
+rm -rf /usr/share/doors/kde-menu/icons
+if [ -d "$O" ]; then
+  for t in Doors DoorsEscuro; do
+    D=/usr/share/doors/kde-menu/icons/$t/status/22
+    mkdir -p "$D"
+    cp -L "$O"/*.svg "$D/" 2>/dev/null || true  # links quebrados do Breeze não impedem o resto
+  done
+fi

@@ -1,0 +1,25 @@
+[Icon Theme]
+Name=Doors Escuro
+Comment=Ícones do Doors OS (elementary-xfce, os mesmos do Xubuntu)
+Inherits=elementary-xfce-dark,elementary-xfce,breeze-dark,breeze,Adwaita,hicolor
+# Precisa de ao menos uma pasta própria: sem "Directories", o Qt (Plasma) considera o tema
+# inválido e cai direto no hicolor, e quase todos os ícones somem no KDE.
+Directories=scalable/apps,status/22
+Example=folder
+
+[scalable/apps]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+# Ícones da bandeja (rede, Bluetooth, bateria...): monocromáticos do Breeze, que o Plasma pinta
+# com a cor do texto do painel. Ficam em /usr/share/doors/kde-menu/icons/DoorsEscuro/status/22 (só no
+# XDG_DATA_DIRS do Plasma; ver /usr/lib/doors/kde-menu-colorido).
+[status/22]
+Size=22
+MinSize=16
+MaxSize=32
+Type=Scalable
+Context=Status

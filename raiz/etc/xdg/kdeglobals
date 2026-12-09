@@ -11,7 +11,7 @@ ColorScheme=DoorsClaro
 Name=Doors Claro
 
 [Icons]
-Theme=breeze
+Theme=Doors
 
 [ColorEffects:Disabled]
 Color=56,56,56

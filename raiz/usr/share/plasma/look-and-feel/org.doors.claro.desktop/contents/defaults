@@ -5,7 +5,7 @@ widgetStyle=Breeze
 ColorScheme=DoorsClaro
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=Doors
 
 [plasmarc][Theme]
 name=doors

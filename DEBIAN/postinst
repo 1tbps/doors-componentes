@@ -4,6 +4,7 @@ case "$1" in
   configure|triggered)
     /usr/lib/doors/kde-menu-colorido || true
     /usr/lib/doors/apps-x11 || true
+    for t in Doors DoorsEscuro; do gtk-update-icon-cache -q -f /usr/share/icons/$t 2>/dev/null || true; done
     ;;
 esac
 if [ "$1" = configure ]; then
