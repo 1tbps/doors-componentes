@@ -4,6 +4,7 @@ var painel = new Panel;
 painel.location = "bottom";
 painel.height = 2 * Math.ceil(gridUnit * 2.5 / 2);
 painel.opacity = "translucent";
+painel.floating = true;   // painel flutuante (as janelas maximizadas deixam espaço, então ele não "desgruda")
 var menu = painel.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "doors-iniciar"); // porta do Doors

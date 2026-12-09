@@ -16,19 +16,20 @@ theme=Sierra Breeze Enhanced
 BorderSize=None
 BorderSizeAuto=false
 
-# Janela ativa: contorno de 3 px na cor de destaque (segue a cor escolhida nas Configurações);
-# inativa: mesma espessura em cinza médio. Sem brilho e sem sombra colorida (deram rastro com
+# Sem contorno (pedido do Fernando, 09/12): só os cantos arredondados. Os valores de cor abaixo ficam
+# para quem ligar o contorno nas Configurações.
+# Sem brilho e sem sombra colorida (deram rastro com
 # "Janelas gelatinosas").
 [Round-Corners]
-# Cantos e borda também em janelas lado a lado e maximizadas
+# Cantos também em janelas lado a lado e maximizadas
 DisableRoundTile=false
 DisableOutlineTile=false
 DisableRoundMaximize=false
 DisableOutlineMaximize=false
 Size=16
 InactiveCornerRadius=16
-OutlineThickness=5
-InactiveOutlineThickness=5
+OutlineThickness=0
+InactiveOutlineThickness=0
 ActiveOutlineUsePalette=true
 ActiveOutlineUseCustom=false
 ActiveOutlinePalette=12

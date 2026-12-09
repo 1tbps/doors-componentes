@@ -11,7 +11,7 @@ var ESPACO_BAIXO = readConfig("espacoBaixo", 18);   // um pouco mais em baixo, p
 var TOLERANCIA = 48;            // apps de terminal arredondam o tamanho para caber as letras
 var estado = {};                // por janela: normal (tamanho antes), maximizada, lado a lado
 var ocupado = false;
-var DEPURAR = readConfig("depurar", true);  // mensagens no journal (journalctl --user | grep doors-espaco)
+var DEPURAR = readConfig("depurar", false);  // mensagens no journal (journalctl --user | grep doors-espaco)
 function log(t) { if (DEPURAR) print("doors-espaco: " + t); }
 function txt(r) { return r.x + "," + r.y + " " + r.width + "x" + r.height; }
 
