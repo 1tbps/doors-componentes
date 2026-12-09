@@ -7,6 +7,7 @@ License=LGPL-2.0-or-later
 Type=sddm-theme
 Version=0.1
 Website=https://github.com/1tbps/doors-os-ubuntu
+Screenshot=preview.jpg
 MainScript=Main.qml
 ConfigFile=theme.conf
 TranslationsDirectory=translations

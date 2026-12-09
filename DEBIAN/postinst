@@ -21,6 +21,18 @@ Current=doors
 [General]
 Numlock=on
 C
+    # As Configurações do sistema (Tela de autenticação) gravam e leem o kde_settings.conf, que é
+    # lido depois do nosso e vence: o tema Doors vai nele também.
+    K=/etc/sddm.conf.d/kde_settings.conf
+    if [ -f "$K" ]; then
+      awk 'BEGIN{t=0;feito=0}
+           /^\[/{ if(t&&!feito){print "Current=doors";feito=1} t=($0=="[Theme]") }
+           t&&/^Current=/{ if(!feito){print "Current=doors";feito=1}; next }
+           {print}
+           END{ if(!feito){ if(!t) print "[Theme]"; print "Current=doors" } }' "$K" > "$K.doors" && mv "$K.doors" "$K"
+    else
+      printf '[Theme]\nCurrent=doors\n' > "$K"
+    fi
     # tela de login em Wayland: o Num Lock vem do kcminputrc do usuário sddm
     if getent passwd sddm >/dev/null; then
       h=$(getent passwd sddm | cut -d: -f6)

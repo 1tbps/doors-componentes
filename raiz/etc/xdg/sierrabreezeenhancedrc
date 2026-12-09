@@ -1,0 +1,17 @@
+# Doors OS: decoração das janelas (Sierra Breeze Enhanced, pacote doors-kwin-botoes).
+# Botões redondos estilo macOS (vermelho, amarelo, verde), barra de título da cor da janela,
+# sem borda (o contorno colorido vem do efeito de cantos). Sombra existe mas transparente: sem ela o
+# KWin deixava riscos ao mover janelas e, com ela visível, rastro com "Janelas gelatinosas".
+[Common]
+ShadowSize=ShadowSmall
+ShadowStrength=0
+
+[Windeco]
+ButtonStyle=macSierra
+BorderSize=BorderNone
+TitleAlignment=AlignCenterFullWidth
+MatchColorForTitleBar=true
+DrawBackgroundGradient=false
+DrawTitleBarSeparator=false
+UnisonHovering=true
+DrawBorderOnMaximizedWindows=false

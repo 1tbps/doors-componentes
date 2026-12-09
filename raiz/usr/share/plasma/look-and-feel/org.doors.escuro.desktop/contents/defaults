@@ -8,7 +8,7 @@ ColorScheme=DoorsEscuro
 Theme=breeze-dark
 
 [plasmarc][Theme]
-name=default
+name=doors
 
 [Wallpaper]
 Image=DoorsColina
@@ -17,8 +17,8 @@ Image=DoorsColina
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.sierrabreezeenhanced
+theme=Sierra Breeze Enhanced
 
 [ksplashrc][KSplash]
-Theme=org.kde.breeze.desktop
+Theme=org.doors.escuro.desktop

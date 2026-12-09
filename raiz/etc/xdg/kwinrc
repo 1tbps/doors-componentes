@@ -1,15 +1,16 @@
 # Doors OS: padrões do KWin para usuários novos.
 # Transparência e Desfoque ligados (o painel translúcido desfoca o que está atrás).
-# Janelas sem borda grossa: o contorno colorido e os cantos arredondados vêm do efeito
-# "Rounded Corners" (pacote doors-kwin-cantos).
+# Janelas sem borda grossa, com botões redondos estilo macOS (pacote doors-kwin-botoes; sem ele o
+# KWin usa o Breeze). Contorno colorido e cantos arredondados: efeito "Rounded Corners"
+# (pacote doors-kwin-cantos).
 [Plugins]
 blurEnabled=true
 translucencyEnabled=true
 kwin4_effect_shapecornersEnabled=true
 
 [org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.kde.sierrabreezeenhanced
+theme=Sierra Breeze Enhanced
 BorderSize=None
 BorderSizeAuto=false
 

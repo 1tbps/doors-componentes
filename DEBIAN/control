@@ -5,7 +5,7 @@ Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: kde
 Priority: optional
 Depends: plasma-desktop, breeze, sddm-theme-breeze, kde-config-gtk-style, breeze-gtk-theme
-Recommends: doors-kwin-cantos
+Recommends: doors-kwin-cantos, doors-kwin-botoes
 Homepage: https://github.com/1tbps/doors-os-ubuntu
 Description: aparência do Doors OS no KDE Plasma
  Temas globais Doors Claro e Doors Escuro (base Breeze, painel translúcido,
