@@ -1,0 +1,13 @@
+Package: doors-icones-extras
+Version: @VERSION@
+Architecture: all
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Section: x11
+Priority: optional
+Depends: breeze-icon-theme
+Homepage: https://github.com/1tbps/doors-os-ubuntu
+Description: temas de ícones extras do Doors OS (Kora e cursores Yaru)
+ Temas de ícones feitos para o KDE que não estão nos repositórios do Ubuntu,
+ empacotados a partir do código original em versão fixa: Kora e Kora Grey
+ (bikass/kora, GPL-3.0), e os cursores Yaru do Ubuntu sem o tema de
+ ícones Yaru. Aparecem em Configurações do sistema > Ícones e Cursores.
