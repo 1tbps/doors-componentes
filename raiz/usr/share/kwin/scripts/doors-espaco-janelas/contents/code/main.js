@@ -43,10 +43,26 @@ function lados(g, area) {
     return { x: g.x + esq, y: g.y + cima, width: g.width - esq - dir, height: g.height - cima - baixo };
 }
 
-function aplicar(w, r) {
+function perto(a, b) { return Math.abs(a - b) <= 2; }
+
+// Lado a lado: o KWin 6.7 não mostra quickTileMode para scripts, então reconhece pelo tamanho
+// (metade ou quarto da área útil, encostado nas bordas).
+function ehLado(w, g, area) {
+    if (w.quickTileMode !== undefined && w.quickTileMode !== 0) return true;
+    var w2 = area.width / 2, h2 = area.height / 2;
+    var larguraInteira = perto(g.width, area.width), alturaInteira = perto(g.height, area.height);
+    if (larguraInteira && alturaInteira) return false;
+    if (!(larguraInteira || perto(g.width, w2))) return false;
+    if (!(alturaInteira || perto(g.height, h2))) return false;
+    return (perto(g.x, area.x) || perto(g.x, area.x + w2)) && (perto(g.y, area.y) || perto(g.y, area.y + h2));
+}
+
+function aplicar(w, s, r, desmaximizar) {
     log("aplicar " + txt(r));
+    s.pendente = r;            // até a janela chegar nesse tamanho, ignora os avisos repetidos do KWin
+    s.espera = 0;
     ocupado = true;
-    w.setMaximize(false, false);
+    if (desmaximizar) w.setMaximize(false, false);
     w.frameGeometry = r;
     ocupado = false;
 }
@@ -54,11 +70,18 @@ function aplicar(w, r) {
 function mudou(w) {
     if (ocupado || ignorar(w)) return;
     var k = chave(w);
-    var s = estado[k] || (estado[k] = { normal: null, maximizada: false, lado: false, vezes: 0 });
+    var s = estado[k] || (estado[k] = { normal: null, maximizada: false, lado: false, vezes: 0, pendente: null, espera: 0 });
     var g = copia(w.frameGeometry);
+    if (g.width < 120 || g.height < 60) return;
     var area = workspace.clientArea(KWin.MaximizeArea, w);
-    log(w.resourceClass + " geo=" + txt(g) + " area=" + txt(area) + " tile=" + w.quickTileMode
-        + " max=" + s.maximizada + " normal=" + (s.normal ? txt(s.normal) : "-"));
+    log(w.resourceClass + " geo=" + txt(g) + " area=" + txt(area) + " max=" + s.maximizada
+        + " lado=" + s.lado + " pendente=" + (s.pendente ? txt(s.pendente) : "-"));
+
+    if (s.pendente) {
+        if (igual(g, s.pendente, TOLERANCIA)) { s.pendente = null; return; }
+        if (++s.espera < 8) return;
+        s.pendente = null;     // o KWin não chegou lá: segue a vida
+    }
 
     if (igual(g, area, 0)) {
         // O KWin acabou de maximizar (botão, duplo clique, Meta+cima, arrastar para cima)
@@ -66,29 +89,23 @@ function mudou(w) {
         if (s.maximizada && s.normal) {
             // Já estava "maximizada com espaço": o mesmo botão restaura o tamanho de antes
             s.maximizada = false;
-            aplicar(w, s.normal);
+            aplicar(w, s, s.normal, true);
         } else {
             s.maximizada = true;
-            aplicar(w, comEspaco(area));
+            aplicar(w, s, comEspaco(area), true);
         }
         return;
     }
-    if (w.quickTileMode && w.quickTileMode !== 0) {
+    if (ehLado(w, g, area)) {
         // Lado a lado: encaixa com espaço. Se o KWin insistir no tamanho do bloco,
         // desiste depois de 3 vezes (sem ficar em laço).
-        var alvo = lados(g, area);
-        if (igual(g, alvo, TOLERANCIA)) return;
         if (s.lado && s.vezes >= 3) return;
         s.vezes = s.lado ? s.vezes + 1 : 1;
         s.lado = true;
         s.maximizada = false;
-        ocupado = true;
-        w.frameGeometry = alvo;
-        ocupado = false;
+        aplicar(w, s, lados(g, area), false);
         return;
     }
-    // Enquanto está maximizada com espaço ou lado a lado, os passos intermediários
-    // não contam como "tamanho de antes". Só a pessoa arrastando/redimensionando muda isso.
     if (s.lado) { s.lado = false; s.vezes = 0; }   // saiu do lado a lado (ex.: Meta+baixo)
     if (s.maximizada) return;
     s.normal = g;
@@ -98,7 +115,9 @@ function soltou(w) {
     // A pessoa terminou de arrastar ou redimensionar: o tamanho atual vira o "normal"
     var s = estado[chave(w)];
     if (!s || ignorar(w)) return;
-    if (w.quickTileMode && w.quickTileMode !== 0) return;
+    var area = workspace.clientArea(KWin.MaximizeArea, w);
+    if (ehLado(w, copia(w.frameGeometry), area)) return;
+    s.pendente = null;
     s.maximizada = false;
     s.lado = false;
     s.normal = copia(w.frameGeometry);
