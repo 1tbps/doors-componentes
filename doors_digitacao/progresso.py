@@ -37,6 +37,7 @@ class Progresso:
     erro_modo: str = ""  # "parar" ou "seguir"
     sons_desligados: bool = False
     musica_desligada: bool = False
+    dificuldade: str = "normal"  # dos jogos: "facil", "normal" ou "dificil"
     fases: list = field(default_factory=list)  # estrelas de cada fase da chuva de palavras
     outros_jogos: dict = field(default_factory=dict)  # "fatiar"/"corrida" -> estrelas de cada fase
     recordes: dict = field(default_factory=dict)  # recorde do modo sem fim de cada jogo (além da chuva)
@@ -95,6 +96,9 @@ class Progresso:
                 p.sons_desligados = v == "nao"
             elif k == "musica":
                 p.musica_desligada = v == "nao"
+            elif k == "dificuldade":
+                if v in ("facil", "normal", "dificil"):
+                    p.dificuldade = v
             elif k == "teste":
                 partes = v.split(",")
                 if len(partes) == 3:
@@ -108,7 +112,8 @@ class Progresso:
         s += (f"pontos={self.pontos}\njogo={self.recorde_jogo}\nlayout={self.layout}\n"
               f"texto={self.texto_modo}\nerro={self.erro_modo}\n"
               f"sons={'nao' if self.sons_desligados else 'sim'}\n"
-              f"musica={'nao' if self.musica_desligada else 'sim'}\n")
+              f"musica={'nao' if self.musica_desligada else 'sim'}\n"
+              f"dificuldade={self.dificuldade}\n")
         for i, e in enumerate(self.fases):
             if e > 0:
                 s += f"fase.{i}={e}\n"

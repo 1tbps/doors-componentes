@@ -228,6 +228,21 @@ class TesteJogos(unittest.TestCase):
                 break
         self.assertEqual((p.estado, p.estrelas()), (jogo.VENCEU_E, 3))
 
+    def test_dificuldade(self):
+        vel = {d: jogo.Chuva(3, ABNT2, 1, d).parametros()[0] for d in jogo.DIFICULDADES}
+        self.assertLess(vel[jogo.FACIL], vel[jogo.NORMAL])
+        self.assertLess(vel[jogo.NORMAL], vel[jogo.DIFICIL])
+        no_ar = {d: jogo.Fatiar(2, ABNT2, 1, d).parametros()[0] for d in jogo.DIFICULDADES}
+        self.assertGreater(no_ar[jogo.FACIL], no_ar[jogo.DIFICIL])  # fácil fica mais tempo no ar
+        c = {d: jogo.Corrida(1, ABNT2, 1, d) for d in jogo.DIFICULDADES}
+        self.assertEqual(c[jogo.NORMAL].meta_ppm, 14)
+        self.assertLess(c[jogo.FACIL].meta_ppm, 14)
+        self.assertGreater(c[jogo.FACIL].limite, c[jogo.NORMAL].limite)
+        self.assertGreater(c[jogo.NORMAL].limite, c[jogo.DIFICIL].limite)
+        self.assertEqual(jogo.Chuva(0, ABNT2, 1, "xyz").dificuldade, jogo.NORMAL)
+        pr = Progresso.de_texto(Progresso(dificuldade=jogo.DIFICIL).para_texto())
+        self.assertEqual(pr.dificuldade, jogo.DIFICIL)
+
     def test_fatiar_sobe_e_desce(self):
         p = jogo.Fatiar(1, ABNT2, 7)
         _jogar(p)

@@ -58,12 +58,12 @@ FASES = {
         Fase("Mestre da lâmina", "Rápidas, longas e com maiúscula", Tipo(min=3, acentos=TANTO, maiusculas=True), 4.0, 1.4, 6, 28),
     ],
     CORRIDA: [
-        Fase("Trilha do parque", "Palavras curtas · meta 10 PPM", Tipo(min=2, max=5), 10, 110, 1, 0),
-        Fase("Beira-rio", "Palavras médias · meta 14 PPM", Tipo(min=3, max=7), 14, 150, 1, 0),
-        Fase("Centro da cidade", "Acentos e ç · meta 16 PPM", Tipo(min=2, max=9, acentos=TANTO), 16, 170, 1, 0),
-        Fase("Subida da serra", "Frases · meta 20 PPM", Tipo(frases=True), 20, 200, 1, 0),
-        Fase("Estrada longa", "Frases · meta 25 PPM", Tipo(frases=True), 25, 260, 1, 0),
-        Fase("Sprint final", "Frases · meta 32 PPM", Tipo(frases=True), 32, 320, 1, 0),
+        Fase("Trilha do parque", "Palavras curtas", Tipo(min=2, max=5), 10, 110, 1, 0),
+        Fase("Beira-rio", "Palavras médias", Tipo(min=3, max=7), 14, 150, 1, 0),
+        Fase("Centro da cidade", "Acentos e ç", Tipo(min=2, max=9, acentos=TANTO), 16, 170, 1, 0),
+        Fase("Subida da serra", "Frases", Tipo(frases=True), 20, 200, 1, 0),
+        Fase("Estrada longa", "Frases", Tipo(frases=True), 25, 260, 1, 0),
+        Fase("Sprint final", "Frases", Tipo(frases=True), 32, 320, 1, 0),
     ],
 }
 
@@ -75,6 +75,36 @@ DESCRICOES_MODOS = {
     CORRIDA: "O atleta corre enquanto você digita. Chegue à bandeira antes que o relógio zere. "
              "Palavras-brinde valem segundos extras se você digitar sem errar.",
 }
+
+# níveis de dificuldade, escolhidos antes de jogar (valem para todas as fases)
+FACIL, NORMAL, DIFICIL = "facil", "normal", "dificil"
+DIFICULDADES = (FACIL, NORMAL, DIFICIL)
+NOMES_DIFICULDADES = {FACIL: "Fácil", NORMAL: "Normal", DIFICIL: "Difícil"}
+
+
+@dataclass(frozen=True)
+class Ajuste:
+    rapidez: float  # multiplica a velocidade (chuva/fatiar) e o PPM da meta (corrida)
+    espaco: float  # multiplica o intervalo entre palavras
+    a_mais: int  # palavras a mais (ou a menos) na tela ao mesmo tempo
+    folga: float  # corrida: tempo além do ritmo da meta
+
+
+AJUSTES = {
+    FACIL: Ajuste(0.7, 1.35, -1, 1.5),
+    NORMAL: Ajuste(1.0, 1.0, 0, 1.25),
+    DIFICIL: Ajuste(1.3, 0.8, 1, 1.1),
+}
+
+
+def ajuste(dificuldade):
+    return AJUSTES.get(dificuldade, AJUSTES[NORMAL])
+
+
+def meta_corrida(fase, dificuldade=NORMAL):
+    """PPM da meta de uma fase da corrida no nível escolhido."""
+    return max(5, round(FASES[CORRIDA][fase].velocidade * ajuste(dificuldade).rapidez))
+
 
 # eventos (para tocar o som certo)
 TECLA, ESPACO, ERRO, PALAVRA, VIDA, VENCEU, PERDEU, BRINDE = (
@@ -161,8 +191,10 @@ class Corte:
 class _Base:
     modo = CHUVA
 
-    def __init__(self, fase, l, semente):
+    def __init__(self, fase, l, semente, dificuldade=NORMAL):
         self.fase = fase  # None = modo sem fim
+        self.dificuldade = dificuldade if dificuldade in AJUSTES else NORMAL
+        self.ajuste = ajuste(dificuldade)
         self.estado = ABERTURA_E
         self.pontos = 0
         self.vidas = 3
@@ -226,8 +258,8 @@ class Chuva(_Base):
     """Chuva de palavras: fases com dificuldade crescente e modo sem fim."""
     modo = CHUVA
 
-    def __init__(self, fase, l, semente):
-        super().__init__(fase, l, semente)
+    def __init__(self, fase, l, semente, dificuldade=NORMAL):
+        super().__init__(fase, l, semente, dificuldade)
         self.palavras = []
         self.alvo = None  # id da palavra sendo digitada
         self.digitados = 0
@@ -236,11 +268,14 @@ class Chuva(_Base):
         self.banco = banco(self.info().tipo if fase is not None else SEM_FIM_TIPO, l)
 
     def parametros(self):
+        a = self.ajuste
         if self.fase is not None:
             f = self.info()
-            return f.velocidade, f.intervalo, f.max_tela
-        n = self.nivel()
-        return min(0.045 + 0.008 * n, 0.13), max(2.6 / (1.0 + 0.18 * n), 0.8), min(3 + n, 8)
+            vel, intervalo, max_tela = f.velocidade, f.intervalo, f.max_tela
+        else:
+            n = self.nivel()
+            vel, intervalo, max_tela = min(0.045 + 0.008 * n, 0.13), max(2.6 / (1.0 + 0.18 * n), 0.8), min(3 + n, 8)
+        return vel * a.rapidez, intervalo * a.espaco, max(2, max_tela + a.a_mais)
 
     def palavra_alvo(self):
         return next((p for p in self.palavras if p.id == self.alvo), None)
@@ -351,16 +386,20 @@ class Fatiar(Chuva):
     """Fatiar palavras: elas sobem e descem em arco; digite para cortar no ar."""
     modo = FATIAR
 
-    def __init__(self, fase, l, semente):
-        super().__init__(fase, l, semente)
+    def __init__(self, fase, l, semente, dificuldade=NORMAL):
+        super().__init__(fase, l, semente, dificuldade)
         self.cortes = []
 
     def parametros(self):
+        a = self.ajuste
         if self.fase is not None:
             f = self.info()
-            return f.velocidade, f.intervalo, f.max_tela
-        n = self.nivel()
-        return max(5.2 - 0.25 * n, 3.0), max(2.4 / (1.0 + 0.15 * n), 0.7), min(3 + n, 8)
+            no_ar, intervalo, max_tela = f.velocidade, f.intervalo, f.max_tela
+        else:
+            n = self.nivel()
+            no_ar, intervalo, max_tela = max(5.2 - 0.25 * n, 3.0), max(2.4 / (1.0 + 0.15 * n), 0.7), min(3 + n, 8)
+        # aqui a "velocidade" é o tempo no ar: mais rápido = menos tempo
+        return no_ar / a.rapidez, intervalo * a.espaco, max(2, max_tela + a.a_mais)
 
     def soltar(self):
         no_ar, _, _ = self.parametros()
@@ -432,8 +471,8 @@ class Corrida(_Base):
     O fantasma mostra o ritmo da meta."""
     modo = CORRIDA
 
-    def __init__(self, fase, l, semente):
-        super().__init__(fase, l, semente)
+    def __init__(self, fase, l, semente, dificuldade=NORMAL):
+        super().__init__(fase, l, semente, dificuldade)
         if fase is None:
             fase = 0
             self.fase = 0
@@ -464,10 +503,10 @@ class Corrida(_Base):
         self.pos = 0
         self.erros = 0
         self.teclas = 0
-        self.meta_ppm = f.velocidade
-        # tempo para chegar: no ritmo da meta, com 25% de folga (sem contar os brindes)
+        self.meta_ppm = meta_corrida(self.fase, self.dificuldade)
+        # tempo para chegar: no ritmo da meta, com folga (25% no normal; sem contar os brindes)
         normal = len(texto) - sum(b[1] - b[0] for b in self.brindes)
-        self.limite = normal / (self.meta_ppm * 5 / 60) * 1.25
+        self.limite = normal / (self.meta_ppm * 5 / 60) * self.ajuste.folga
         self.bonus = 0.0  # segundos ganhos nos brindes
         self.corrido = 0.0  # tempo de corrida (sem a abertura)
         self.mostrado = 0.0  # posição desenhada (anda suave atrás de pos)
@@ -482,7 +521,7 @@ class Corrida(_Base):
 
     def fantasma(self):
         """Onde estaria quem digita exatamente na meta."""
-        return min(1.0, self.corrido / (self.limite / 1.25))
+        return min(1.0, self.corrido / (self.limite / self.ajuste.folga))
 
     def restante(self):
         return max(0.0, self.limite + self.bonus - self.corrido)

@@ -650,7 +650,12 @@ class CartaoFase(CartaoClicavel):
             f = jogo.FASES[modo][i]
             self.titulo = f"{i + 1}. {f.nome}"
             self.livre = pr.fase_liberada(i, modo)
-            meta = f"acerte {f.meta}" if f.meta else ""
+            if f.meta:
+                meta = f"acerte {f.meta}"
+            elif modo == jogo.CORRIDA:
+                meta = f"meta {jogo.meta_corrida(i, pr.dificuldade)} PPM"
+            else:
+                meta = ""
             self.sub = f"{f.descricao}" + (f" · {meta}" if meta else "") if self.livre else "passe a fase anterior"
             self.est = pr.fase(i, modo)
         self.setEnabled(self.livre)
@@ -733,6 +738,7 @@ class PaginaJogos(Pagina):
         cp = Capa()
         cp.setFixedHeight(150)
         self.corpo.addWidget(cp)
+        self.corpo.addLayout(self._escolha_dificuldade())
         grade = QWidget()
         f = Fluxo(grade, largura_min=220)
         for i in range(len(jogo.FASES[self.modo])):
@@ -740,6 +746,47 @@ class PaginaJogos(Pagina):
         if self.modo != jogo.CORRIDA:
             f.addWidget(CartaoFase(self.modo, None, self.app, self.jogar))
         self.corpo.addWidget(grade)
+
+    def _escolha_dificuldade(self):
+        """Fácil / Normal / Difícil, antes de escolher a fase; fica guardado para a próxima vez."""
+        h = QHBoxLayout()
+        h.setSpacing(6)
+        h.addWidget(rotulo("Dificuldade:", 11, QFont.Weight.DemiBold))
+        h.addSpacing(4)
+        if getattr(self, "_grupo_dif", None) is not None:
+            self._grupo_dif.deleteLater()  # a página é refeita a cada troca
+        grupo = self._grupo_dif = QButtonGroup(self)
+        grupo.setExclusive(True)
+        dicas = {jogo.FACIL: "Mais devagar e com menos palavras ao mesmo tempo",
+                 jogo.NORMAL: "O ritmo de cada fase como ela foi pensada",
+                 jogo.DIFICIL: "Mais rápido e com mais palavras ao mesmo tempo"}
+        atual = self.app.progresso.dificuldade
+        for d in jogo.DIFICULDADES:
+            b = QPushButton(jogo.NOMES_DIFICULDADES[d])
+            b.setCheckable(True)
+            b.setChecked(d == atual)
+            b.setToolTip(dicas[d])
+            b.setMinimumWidth(96)
+            b.setMinimumHeight(30)
+            # o escolhido fica na cor de destaque, para não ter dúvida
+            b.setStyleSheet("QPushButton { border: 1px solid palette(mid); border-radius: 8px; padding: 4px 14px;"
+                            " background: palette(button); }"
+                            "QPushButton:hover { border-color: palette(highlight); }"
+                            "QPushButton:checked { background: palette(highlight); color: palette(highlighted-text);"
+                            " border-color: palette(highlight); font-weight: 600; }")
+            b.clicked.connect(lambda _=False, d=d: self._mudar_dificuldade(d))
+            grupo.addButton(b)
+            h.addWidget(b)
+        h.addStretch(1)
+        return h
+
+    def _mudar_dificuldade(self, d):
+        pr = self.app.progresso
+        if pr.dificuldade == d:
+            return
+        pr.dificuldade = d
+        pr.salvar()
+        self.refazer()
 
     def escolher(self, modo):
         self.modo = modo

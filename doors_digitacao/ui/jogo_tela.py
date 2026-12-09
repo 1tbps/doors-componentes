@@ -583,11 +583,12 @@ class Tela(QWidget):
             a = max(0.0, min(1.0, 1 - max(0.0, j.tempo - 1.3) / 0.5))
             if j.fase is not None:
                 f = j.info()
-                extra = f"acerte {f.meta} palavras" if j.meta() else f"chegue em até {j.limite:.0f} s"
-                self._painel(p, W, H, [(f"Fase {j.fase + 1}", 26, B), (f.nome, 17, QFont.Weight.DemiBold),
+                dif = jogo.NOMES_DIFICULDADES[j.dificuldade]
+                extra = f"acerte {f.meta} palavras" if j.meta() else f"meta {j.meta_ppm} PPM  ·  chegue em até {j.limite:.0f} s"
+                self._painel(p, W, H, [(f"Fase {j.fase + 1}", 26, B), (f"{f.nome}  ·  {dif}", 17, QFont.Weight.DemiBold),
                                        (f"{f.descricao}  ·  {extra}", 11, N)], a)
             else:
-                self._painel(p, W, H, [("Sem fim", 26, B), ("Até onde você chega?", 16, N)], a)
+                self._painel(p, W, H, [("Sem fim", 26, B), (f"Até onde você chega?  ·  {jogo.NOMES_DIFICULDADES[j.dificuldade]}", 16, N)], a)
         elif j.estado == jogo.VENCEU_E:
             if j.modo == jogo.CORRIDA:
                 extra = f"Sobraram {j.restante():.0f} s  ·  {j.ppm():.0f} PPM  ·  {j.precisao():.0f}% de precisão"
@@ -649,11 +650,13 @@ class TelaJogo(QWidget):
         layout = self.app.layout()
         semente = int(time.time() * 1000)
         classe = {jogo.CHUVA: jogo.Chuva, jogo.FATIAR: jogo.Fatiar, jogo.CORRIDA: jogo.Corrida}[modo]
-        self.partida = classe(fase, layout, semente)
+        dif = self.app.progresso.dificuldade
+        self.partida = classe(fase, layout, semente, dif)
         self.tela.partida = self.partida
         self.tela.recorde = self.app.progresso.recorde(modo)
         nome = jogo.NOMES_MODOS[modo]
-        self.titulo.setText(f"{nome}  ·  " + (f"Fase {fase + 1}: {jogo.FASES[modo][fase].nome}" if fase is not None else "Sem fim"))
+        self.titulo.setText(f"{nome}  ·  " + (f"Fase {fase + 1}: {jogo.FASES[modo][fase].nome}" if fase is not None else "Sem fim")
+                            + f"  ·  {jogo.NOMES_DIFICULDADES[self.partida.dificuldade]}")
         self._limpar_fim()
         self.cronometro.start()
         self.relogio.start()
