@@ -77,23 +77,28 @@ DESCRICOES_MODOS = {
 }
 
 # níveis de dificuldade, escolhidos antes de jogar (valem para todas as fases)
-FACIL, NORMAL, DIFICIL = "facil", "normal", "dificil"
-DIFICULDADES = (FACIL, NORMAL, DIFICIL)
-NOMES_DIFICULDADES = {FACIL: "Fácil", NORMAL: "Normal", DIFICIL: "Difícil"}
+# "Muito fácil" é o ritmo original de cada fase (ex.: corrida da fase 1 a 10 PPM)
+MUITO_FACIL, FACIL, NORMAL, DIFICIL, MUITO_DIFICIL = "muito-facil", "facil", "normal", "dificil", "muito-dificil"
+DIFICULDADES = (MUITO_FACIL, FACIL, NORMAL, DIFICIL, MUITO_DIFICIL)
+NOMES_DIFICULDADES = {MUITO_FACIL: "Muito fácil", FACIL: "Fácil", NORMAL: "Normal", DIFICIL: "Difícil",
+                      MUITO_DIFICIL: "Muito difícil"}
 
 
 @dataclass(frozen=True)
 class Ajuste:
-    rapidez: float  # multiplica a velocidade (chuva/fatiar) e o PPM da meta (corrida)
+    rapidez: float  # multiplica a velocidade das palavras (chuva/fatiar)
+    ppm: float  # multiplica o PPM da meta (corrida)
     espaco: float  # multiplica o intervalo entre palavras
     a_mais: int  # palavras a mais (ou a menos) na tela ao mesmo tempo
     folga: float  # corrida: tempo além do ritmo da meta
 
 
 AJUSTES = {
-    FACIL: Ajuste(0.7, 1.35, -1, 1.5),
-    NORMAL: Ajuste(1.0, 1.0, 0, 1.25),
-    DIFICIL: Ajuste(1.3, 0.8, 1, 1.1),
+    MUITO_FACIL: Ajuste(1.0, 1.0, 1.0, 0, 1.25),
+    FACIL: Ajuste(1.15, 1.25, 0.9, 0, 1.2),
+    NORMAL: Ajuste(1.3, 1.5, 0.8, 1, 1.15),
+    DIFICIL: Ajuste(1.5, 1.8, 0.7, 1, 1.1),
+    MUITO_DIFICIL: Ajuste(1.75, 2.2, 0.6, 2, 1.05),
 }
 
 
@@ -103,7 +108,7 @@ def ajuste(dificuldade):
 
 def meta_corrida(fase, dificuldade=NORMAL):
     """PPM da meta de uma fase da corrida no nível escolhido."""
-    return max(5, round(FASES[CORRIDA][fase].velocidade * ajuste(dificuldade).rapidez))
+    return max(5, round(FASES[CORRIDA][fase].velocidade * ajuste(dificuldade).ppm))
 
 
 # eventos (para tocar o som certo)
@@ -504,7 +509,7 @@ class Corrida(_Base):
         self.erros = 0
         self.teclas = 0
         self.meta_ppm = meta_corrida(self.fase, self.dificuldade)
-        # tempo para chegar: no ritmo da meta, com folga (25% no normal; sem contar os brindes)
+        # tempo para chegar: no ritmo da meta, com folga (de 25% no muito fácil a 5% no muito difícil; sem contar os brindes)
         normal = len(texto) - sum(b[1] - b[0] for b in self.brindes)
         self.limite = normal / (self.meta_ppm * 5 / 60) * self.ajuste.folga
         self.bonus = 0.0  # segundos ganhos nos brindes

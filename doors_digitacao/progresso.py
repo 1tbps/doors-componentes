@@ -37,7 +37,7 @@ class Progresso:
     erro_modo: str = ""  # "parar" ou "seguir"
     sons_desligados: bool = False
     musica_desligada: bool = False
-    dificuldade: str = "normal"  # dos jogos: "facil", "normal" ou "dificil"
+    dificuldade: str = "normal"  # dos jogos: "muito-facil", "facil", "normal", "dificil" ou "muito-dificil"
     fases: list = field(default_factory=list)  # estrelas de cada fase da chuva de palavras
     outros_jogos: dict = field(default_factory=dict)  # "fatiar"/"corrida" -> estrelas de cada fase
     recordes: dict = field(default_factory=dict)  # recorde do modo sem fim de cada jogo (além da chuva)
@@ -97,7 +97,7 @@ class Progresso:
             elif k == "musica":
                 p.musica_desligada = v == "nao"
             elif k == "dificuldade":
-                if v in ("facil", "normal", "dificil"):
+                if v in ("muito-facil", "facil", "normal", "dificil", "muito-dificil"):
                     p.dificuldade = v
             elif k == "teste":
                 partes = v.split(",")

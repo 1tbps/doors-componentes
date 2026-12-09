@@ -10,8 +10,9 @@ doors-digitacao (0.4.0~dev1) stonking; urgency=medium
   * Jogos: além da Chuva de palavras, Fatiar palavras (as palavras são
     lançadas para o alto e você corta digitando) e Corrida contra o relógio (o atleta
     corre enquanto você digita; palavras-brinde difíceis dão segundos extras).
-  * Jogos com nível de dificuldade (Fácil, Normal, Difícil), escolhido antes
-    da fase e guardado para a próxima vez. Texto da corrida em fonte
+  * Jogos com cinco níveis de dificuldade (Muito fácil, que é o ritmo
+    original de cada fase, Fácil, Normal, Difícil e Muito difícil), escolhidos
+    antes da fase e guardados para a próxima vez. Texto da corrida em fonte
     monoespaçada (o destaque do caractere atual encaixa certo, inclusive no
     espaço).
   * Música das lições: "Coffee Ring Notebook" (Open Lo-Fi, CC0). Músicas

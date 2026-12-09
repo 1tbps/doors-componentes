@@ -230,13 +230,15 @@ class TesteJogos(unittest.TestCase):
 
     def test_dificuldade(self):
         vel = {d: jogo.Chuva(3, ABNT2, 1, d).parametros()[0] for d in jogo.DIFICULDADES}
-        self.assertLess(vel[jogo.FACIL], vel[jogo.NORMAL])
-        self.assertLess(vel[jogo.NORMAL], vel[jogo.DIFICIL])
+        for a, b in zip(jogo.DIFICULDADES, jogo.DIFICULDADES[1:]):
+            self.assertLess(vel[a], vel[b])
         no_ar = {d: jogo.Fatiar(2, ABNT2, 1, d).parametros()[0] for d in jogo.DIFICULDADES}
         self.assertGreater(no_ar[jogo.FACIL], no_ar[jogo.DIFICIL])  # fácil fica mais tempo no ar
         c = {d: jogo.Corrida(1, ABNT2, 1, d) for d in jogo.DIFICULDADES}
-        self.assertEqual(c[jogo.NORMAL].meta_ppm, 14)
-        self.assertLess(c[jogo.FACIL].meta_ppm, 14)
+        self.assertEqual(c[jogo.MUITO_FACIL].meta_ppm, 14)  # o ritmo original da fase
+        self.assertEqual(jogo.meta_corrida(0, jogo.MUITO_FACIL), 10)
+        for a, b in zip(jogo.DIFICULDADES, jogo.DIFICULDADES[1:]):
+            self.assertLess(c[a].meta_ppm, c[b].meta_ppm)
         self.assertGreater(c[jogo.FACIL].limite, c[jogo.NORMAL].limite)
         self.assertGreater(c[jogo.NORMAL].limite, c[jogo.DIFICIL].limite)
         self.assertEqual(jogo.Chuva(0, ABNT2, 1, "xyz").dificuldade, jogo.NORMAL)

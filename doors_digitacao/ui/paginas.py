@@ -757,9 +757,11 @@ class PaginaJogos(Pagina):
             self._grupo_dif.deleteLater()  # a página é refeita a cada troca
         grupo = self._grupo_dif = QButtonGroup(self)
         grupo.setExclusive(True)
-        dicas = {jogo.FACIL: "Mais devagar e com menos palavras ao mesmo tempo",
-                 jogo.NORMAL: "O ritmo de cada fase como ela foi pensada",
-                 jogo.DIFICIL: "Mais rápido e com mais palavras ao mesmo tempo"}
+        dicas = {jogo.MUITO_FACIL: "Bem devagar, para quem está começando",
+                 jogo.FACIL: "Um pouco mais rápido",
+                 jogo.NORMAL: "Ritmo de quem já digita sem olhar o teclado",
+                 jogo.DIFICIL: "Rápido, com mais palavras ao mesmo tempo",
+                 jogo.MUITO_DIFICIL: "Para quem digita muito rápido"}
         atual = self.app.progresso.dificuldade
         for d in jogo.DIFICULDADES:
             b = QPushButton(jogo.NOMES_DIFICULDADES[d])
