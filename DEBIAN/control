@@ -1,0 +1,12 @@
+Package: doors-plymouth
+Version: @VERSION@
+Architecture: all
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Section: x11
+Priority: optional
+Depends: plymouth, plymouth-label
+Homepage: https://github.com/1tbps/doors-os-ubuntu
+Description: tela de inicialização do Doors OS (Plymouth)
+ A porta encantada com o logo do Doors OS e pontos animados enquanto o sistema
+ liga; pede a senha do disco quando ele é criptografado. Aparece em
+ Configurações do sistema > Tela de inicialização.
