@@ -11,6 +11,9 @@ var ESPACO_BAIXO = readConfig("espacoBaixo", 18);   // um pouco mais em baixo, p
 var TOLERANCIA = 48;            // apps de terminal arredondam o tamanho para caber as letras
 var estado = {};                // por janela: normal (tamanho antes), alvo (tamanho com espaço)
 var ocupado = false;
+var DEPURAR = readConfig("depurar", true);  // mensagens no journal (journalctl --user | grep doors-espaco)
+function log(t) { if (DEPURAR) print("doors-espaco: " + t); }
+function txt(r) { return r.x + "," + r.y + " " + r.width + "x" + r.height; }
 
 function chave(w) { return String(w.internalId); }
 
@@ -41,6 +44,7 @@ function lados(g, area) {
 }
 
 function aplicar(w, r) {
+    log("aplicar " + txt(r));
     ocupado = true;
     w.setMaximize(false, false);
     w.frameGeometry = r;
@@ -53,6 +57,7 @@ function mudou(w) {
     var s = estado[k] || (estado[k] = { normal: null, alvo: null });
     var g = copia(w.frameGeometry);
     var area = workspace.clientArea(KWin.MaximizeArea, w);
+    log(w.resourceClass + " geo=" + txt(g) + " area=" + txt(area) + " tile=" + w.quickTileMode + " alvo=" + (s.alvo ? txt(s.alvo) : "-"));
 
     if (igual(g, area, 0)) {
         // Acabou de maximizar
@@ -96,6 +101,7 @@ function ligar(w) {
     mudou(w);
 }
 
+log("carregado, espaco=" + ESPACO);
 workspace.windowList().forEach(ligar);
 workspace.windowAdded.connect(ligar);
 workspace.windowRemoved.connect(function (w) { delete estado[chave(w)]; });
