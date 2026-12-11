@@ -22,7 +22,8 @@ Size=32
 MinSize=8
 MaxSize=512
 Type=Scalable
-Context=Preferences
+# "Applications", como no Breeze: o KDE ignora a pasta inteira com Context=Preferences
+Context=Applications
 
 # Ícones da bandeja (rede, Bluetooth, brilho, volume...): do Breeze, todos da mesma família.
 # Ficam em /usr/share/doors/kde-menu/icons/DoorsEscuro/ (só no XDG_DATA_DIRS do Plasma; ver
