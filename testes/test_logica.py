@@ -264,6 +264,23 @@ class TesteTeclasDificeis(unittest.TestCase):
         self.assertGreater(t.count("p"), 8)
 
 
+class TesteMusicas(unittest.TestCase):
+    def test_sorteio_toca_todas_sem_repetir_seguida(self):
+        import tempfile
+        from doors_digitacao.som import Sons
+        with tempfile.TemporaryDirectory() as d:
+            nomes = ["musica-calma.ogg"] + [f"musica-calma-{k}.ogg" for k in range(4)] + ["musica-jogo.ogg"]
+            for n in nomes:
+                open(os.path.join(d, n), "w").close()
+            s = Sons(False, False)
+            s.pasta = d
+            self.assertEqual(len(s.calmas()), 5)  # a do jogo fica de fora
+            tocadas = [s.proxima_calma() for _ in range(50)]
+            for k in range(0, 50, 5):
+                self.assertEqual(len(set(tocadas[k:k + 5])), 5)  # cada rodada toca todas
+            self.assertTrue(all(a != b for a, b in zip(tocadas, tocadas[1:])))
+
+
 class TesteJogos(unittest.TestCase):
     def test_bancos(self):
         for l in teclado.TODOS:

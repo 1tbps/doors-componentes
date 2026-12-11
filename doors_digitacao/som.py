@@ -1,12 +1,15 @@
 """Sons das teclas, do erro e dos acertos, e música de fundo.
 
 Efeitos (WAV): tocados por pw-play, paplay ou aplay, um processo por som (nenhum
-toque se perde digitando rápido). Música (OGG, em loop): QtMultimedia.
+toque se perde digitando rápido). Música (OGG): QtMultimedia. Nas lições tocam todas as
+musica-calma*.ogg em ordem sorteada (sem repetir até tocar todas); no jogo, uma em loop.
 Se faltar algo, o programa segue em silêncio. Os arquivos ficam em
 /usr/share/doors-digitacao/sons (gerados por sons/gerar-sons.py, domínio público).
 """
 
+import glob
 import os
+import random
 import shutil
 import subprocess
 
@@ -46,6 +49,8 @@ class Sons:
         self.ativo = True
         self.processos = []
         self.musicas = {}
+        self.fila = []  # próximas músicas calmas (sorteadas)
+        self.tocando_calma = None  # arquivo da música calma atual
 
     def ligar_efeitos(self, sim):
         self.efeitos_ligados = sim
@@ -83,6 +88,35 @@ class Sons:
         self.ativo = sim
         self._aplicar_musica()
 
+    def calmas(self):
+        """Arquivos das músicas das lições (musica-calma.ogg e musica-calma-*.ogg)."""
+        return sorted(glob.glob(os.path.join(self.pasta, "musica-calma*.ogg"))) if self.pasta else []
+
+    def proxima_calma(self):
+        """Sorteia a próxima música calma: todas tocam uma vez antes de repetir, e a mesma
+        nunca toca duas vezes seguidas."""
+        if not self.fila:
+            self.fila = self.calmas()
+            random.shuffle(self.fila)
+            if len(self.fila) > 1 and self.fila[0] == self.tocando_calma:
+                self.fila.append(self.fila.pop(0))
+        if not self.fila:
+            return None
+        self.tocando_calma = self.fila.pop(0)
+        return self.tocando_calma
+
+    def _fim_da_musica(self, status):
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtMultimedia import QMediaPlayer
+        if status != QMediaPlayer.MediaStatus.EndOfMedia:
+            return
+        p = self.musicas.get(CALMA)
+        prox = self.proxima_calma()
+        if p and prox:
+            p.setSource(QUrl.fromLocalFile(prox))
+            if self.musica_ligada and self.ativo and self.atual == CALMA:
+                p.play()
+
     def _player(self, m):
         if m in self.musicas:
             return self.musicas[m]
@@ -99,8 +133,13 @@ class Sons:
         saida.setVolume(0.30 if m == CALMA else 0.45)
         p = QMediaPlayer()
         p.setAudioOutput(saida)
-        p.setLoops(QMediaPlayer.Loops.Infinite)
-        p.setSource(QUrl.fromLocalFile(os.path.join(self.pasta, f"musica-{m}.ogg")))
+        if m == CALMA and len(self.calmas()) > 1:
+            # uma música por vez; no fim, a próxima da fila sorteada
+            p.mediaStatusChanged.connect(self._fim_da_musica)
+            p.setSource(QUrl.fromLocalFile(self.proxima_calma()))
+        else:
+            p.setLoops(QMediaPlayer.Loops.Infinite)
+            p.setSource(QUrl.fromLocalFile(os.path.join(self.pasta, f"musica-{m}.ogg")))
         p._saida = saida  # mantém a saída viva
         self.musicas[m] = p
         return p
