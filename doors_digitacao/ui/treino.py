@@ -13,7 +13,7 @@ from .. import licoes, motor, teclado
 from ..licoes import LICOES
 from ..progresso import Resultado, Teste
 from ..som import CONCLUSAO
-from .componentes import Barra, Cartao, ChipTecla, Estrelas, Numero, rotulo
+from .componentes import Barra, Cartao, ChipTecla, Estrelas, Numero, rotulo, selo_acento, tecla_morta
 from .estilo import Cores, alfa, caixa, fonte, fonte_mono, mix, pintor
 from .teclado_tela import Maos, TecladoTela
 
@@ -27,14 +27,6 @@ def nome_tecla(ch):
 LINHAS = 3
 DURACOES = [(30, "30 segundos"), (60, "1 minuto"), (120, "2 minutos")]
 
-# Teclas mortas: o sinal que cada uma mostra e o acento (como em teclado.Tecla.morta_*).
-TECLAS_MORTAS = {
-    Qt.Key.Key_Dead_Acute.value: ("´", teclado.AGUDO),
-    Qt.Key.Key_Dead_Grave.value: ("`", teclado.GRAVE),
-    Qt.Key.Key_Dead_Tilde.value: ("~", teclado.TIL),
-    Qt.Key.Key_Dead_Circumflex.value: ("^", teclado.CIRCUNFLEXO),
-    Qt.Key.Key_Dead_Diaeresis.value: ("¨", teclado.TREMA),
-}
 
 
 class AreaTexto(QWidget):
@@ -97,11 +89,9 @@ class AreaTexto(QWidget):
         self.ao_digitar(ch)
 
     def _morta(self, e):
-        """Tecla morta (acento): a letra acentuada só chega na tecla seguinte, então avisa já
-        para a tela mostrar que o acento foi aceito. No Wayland só chega a tecla solta (a
-        apertada fica com a composição dos acentos); no X11 pode chegar a apertada."""
-        m = TECLAS_MORTAS.get(e.key())
-        if m is None or e.isAutoRepeat():
+        """Tecla morta (acento): avisa a tela de treino (ver componentes.tecla_morta)."""
+        m = tecla_morta(e)
+        if m is None:
             return False
         if self.acento != m[0]:
             self.ao_acento(*m)
@@ -230,15 +220,7 @@ class AreaTexto(QWidget):
                 p.drawLine(QPointF(cel.left() - 1, cel.bottom() + 3), QPointF(cel.right() + 1, cel.bottom() + 3))
             if self.acento:
                 # acento já apertado: selo dourado com o sinal, como os passos 1 e 2 do teclado
-                d = self.cw * 0.62
-                selo = QRectF(cel.right() - d * 0.35, cel.top() - d * 0.55, d, d)
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(c.ouro)
-                p.drawEllipse(selo)
-                p.setPen(c.texto if not c.escuro else c.fundo)
-                p.setFont(fonte(max(8.0, d * 0.5), QFont.Weight.Bold))
-                p.drawText(selo.adjusted(0, d * 0.12, 0, 0), Qt.AlignmentFlag.AlignCenter, self.acento)
-                p.setFont(self.fonte)
+                selo_acento(p, cel, self.acento, c)
         if not foco and not s.terminou():
             # aviso para clicar
             aviso = QRectF(r.center().x() - 150, r.bottom() - 34, 300, 24)
@@ -472,12 +454,7 @@ class TelaTreino(QWidget):
         s = self.sessao
         if s is None or s.terminou() or self.resultado.isVisible() or s.esperado() is None:
             return
-        layout = self.app.layout()
-        ps = teclado.passos(layout, s.esperado())
-        if len(ps) != 2 or ps[0].fileira == 4:
-            return
-        k = teclado.fileiras(layout)[ps[0].fileira][ps[0].coluna]
-        if (k.morta_shift if ps[0].shift else k.morta_normal) != nome:
+        if not teclado.pede_acento(self.app.layout(), s.esperado(), nome):
             return
         self.area.acento = sinal
         s.passo_extra()

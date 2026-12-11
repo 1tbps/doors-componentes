@@ -20,6 +20,8 @@ doors-digitacao (0.4.0~dev1) stonking; urgency=medium
     mostra que ele foi aceito (som, selo no cursor, teclado na letra que
     falta). Antes nada mudava até a letra, e parecia que o acento tinha dado
     erro. O tempo dos caracteres acentuados é dividido pelas duas teclas.
+  * O mesmo retorno no acento nos jogos (Chuva, Fatiar e Corrida): som de
+    tecla e selo dourado com o acento na letra que falta.
   * Jogos com cinco níveis de dificuldade (Muito fácil, que é o ritmo
     original de cada fase, Fácil, Normal, Difícil e Muito difícil), escolhidos
     antes da fase e guardados para a próxima vez.

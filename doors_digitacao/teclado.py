@@ -162,6 +162,15 @@ def passos(l, c):
     return ()
 
 
+def pede_acento(l, c, acento):
+    """True se `c` se digita com a tecla morta `acento` seguida de outra tecla."""
+    ps = passos(l, c)
+    if len(ps) != 2 or ps[0].fileira == 4:
+        return False
+    k = fileiras(l)[ps[0].fileira][ps[0].coluna]
+    return (k.morta_shift if ps[0].shift else k.morta_normal) == acento
+
+
 def digitavel(l, c):
     return bool(passos(l, c))
 

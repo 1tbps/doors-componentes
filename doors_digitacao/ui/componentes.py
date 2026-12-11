@@ -6,7 +6,44 @@ from PyQt6.QtCore import QEasingCurve, QPointF, QRect, QRectF, QSize, Qt, QVaria
 from PyQt6.QtGui import QFont, QIcon, QPen
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QLayout, QSizePolicy, QVBoxLayout, QWidget
 
+from .. import teclado
 from .estilo import Cores, alfa, cadeado, caixa, estrela, fonte, mix, pintor
+
+# Teclas mortas: o sinal que cada uma mostra e o acento (como em teclado.Tecla.morta_*).
+TECLAS_MORTAS = {
+    Qt.Key.Key_Dead_Acute.value: ("´", teclado.AGUDO),
+    Qt.Key.Key_Dead_Grave.value: ("`", teclado.GRAVE),
+    Qt.Key.Key_Dead_Tilde.value: ("~", teclado.TIL),
+    Qt.Key.Key_Dead_Circumflex.value: ("^", teclado.CIRCUNFLEXO),
+    Qt.Key.Key_Dead_Diaeresis.value: ("¨", teclado.TREMA),
+}
+
+
+def tecla_morta(e):
+    """(sinal, acento) se o evento é de uma tecla morta (sem repetição), senão None.
+    A letra acentuada só chega na tecla seguinte; este aviso serve para a tela mostrar já
+    que o acento foi aceito. No Wayland só chega a tecla solta (a apertada fica com a
+    composição dos acentos); no X11 pode chegar a apertada."""
+    if e.isAutoRepeat():
+        return None
+    return TECLAS_MORTAS.get(e.key())
+
+
+def selo_acento(p, cel, sinal, c, escala=1.0):
+    """Selo dourado com o acento já apertado, no canto de cima à direita do caractere `cel`."""
+    d = max(20.0, cel.height() * 0.62) * escala
+    selo = QRectF(cel.right() - d * 0.3, cel.top() - d * 0.6, d, d)
+    p.save()
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(c.ouro)
+    p.drawEllipse(selo)
+    p.setPen(c.texto if not c.escuro else c.fundo)
+    f = fonte(10, QFont.Weight.Black)
+    f.setPixelSize(max(12, int(d * 0.95)))
+    p.setFont(f)
+    # os sinais ficam no alto da caixa da fonte: desce um pouco para centralizar
+    p.drawText(selo.adjusted(0, d * 0.28, 0, d * 0.28), Qt.AlignmentFlag.AlignCenter, sinal)
+    p.restore()
 
 
 def rotulo(texto="", tamanho=None, peso=None, suave=False, quebra=True):

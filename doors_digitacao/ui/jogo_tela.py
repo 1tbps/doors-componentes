@@ -7,9 +7,9 @@ from PyQt6.QtCore import QElapsedTimer, QPointF, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QIcon, QLinearGradient, QPainterPath, QPen, QRadialGradient
 from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
-from .. import jogo
+from .. import jogo, teclado
 from ..som import CALMA, CONCLUSAO, ERRO, ESPACO, JOGO, PALAVRA, TECLA, VIDA
-from .componentes import rotulo
+from .componentes import rotulo, selo_acento, tecla_morta
 from .atleta import atleta
 from .estilo import OURO, Cores, alfa, estrela, fonte, fonte_mono, mix, pintor
 
@@ -38,9 +38,11 @@ def coracao(p, centro, tam, cheio):
 class Tela(QWidget):
     """Área do jogo: desenha a partida e recebe as teclas."""
 
-    def __init__(self, ao_digitar, parent=None):
+    def __init__(self, ao_digitar, ao_acento, parent=None):
         super().__init__(parent)
         self.ao_digitar = ao_digitar
+        self.ao_acento = ao_acento
+        self.acento = ""  # sinal da tecla morta já apertada, esperando a letra
         self.partida = None
         self.pausado = False
         self.recorde = 0
@@ -50,18 +52,37 @@ class Tela(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMinimumHeight(420)
 
+    def _digitar(self, ch):
+        self.acento = ""
+        self.ao_digitar(ch)
+
+    def _morta(self, e):
+        """Tecla morta (acento): avisa a tela do jogo (ver componentes.tecla_morta)."""
+        m = tecla_morta(e)
+        if m is None:
+            return False
+        if self.acento != m[0]:
+            self.ao_acento(*m)
+        return True
+
     def keyPressEvent(self, e):
+        if self._morta(e):
+            return
         t = e.text()
         if t and t.isprintable() and not (e.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)):
             for ch in t:
-                self.ao_digitar(ch)
+                self._digitar(ch)
             return
         super().keyPressEvent(e)
+
+    def keyReleaseEvent(self, e):
+        if not self._morta(e):
+            super().keyReleaseEvent(e)
 
     def inputMethodEvent(self, e):
         for ch in e.commitString():
             if ch.isprintable():
-                self.ao_digitar(ch)
+                self._digitar(ch)
         e.accept()
 
     def inputMethodQuery(self, q):
@@ -267,6 +288,8 @@ class Tela(QWidget):
                 p.restore()
                 if e_alvo and k == feitos:
                     p.fillRect(QRectF(cx, y + 5, adv, 3), AMARELO if not fatiar else QColor("#1d1030"))
+                    if self.acento:
+                        selo_acento(p, QRectF(cx, y - th * 0.8, adv, th), self.acento, c)
                 cx += adv
             p.restore()
         # pedaços voando
@@ -544,6 +567,8 @@ class Tela(QWidget):
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(VERMELHO if j.tropeco > 0.5 else c.destaque)
                 p.drawRoundedRect(r, 6, 6)
+                if self.acento:
+                    selo_acento(p, r, self.acento, c)
                 p.setPen(BRANCO)
                 if ch != " ":
                     p.drawText(QPointF(x, y), ch)
@@ -633,7 +658,7 @@ class TelaJogo(QWidget):
         self.b_recomecar.clicked.connect(lambda: self.abrir(self.modo, self.fase))
         topo.addWidget(self.b_recomecar)
         lay.addLayout(topo)
-        self.tela = Tela(self._digitar)
+        self.tela = Tela(self._digitar, self._acento)
         lay.addWidget(self.tela, 1)
         self.fim = QHBoxLayout()
         lay.addLayout(self.fim)
@@ -653,6 +678,7 @@ class TelaJogo(QWidget):
         dif = self.app.progresso.dificuldade
         self.partida = classe(fase, layout, semente, dif)
         self.tela.partida = self.partida
+        self.tela.acento = ""
         self.tela.recorde = self.app.progresso.recorde(modo)
         nome = jogo.NOMES_MODOS[modo]
         self.titulo.setText(f"{nome}  ·  " + (f"Fase {fase + 1}: {jogo.FASES[modo][fase].nome}" if fase is not None else "Sem fim")
@@ -684,6 +710,27 @@ class TelaJogo(QWidget):
         self._tocar(ev)
         if jogo.VENCEU in ev:
             self._terminar()
+        self.tela.update()
+
+    def _acento(self, sinal, nome):
+        """Tecla morta apertada: se é o acento que a próxima letra pede, mostra que foi
+        aceito (som e selo na letra). Senão nada: a letra composta é que conta."""
+        j = self.partida
+        if j is None or not self.relogio.isActive() or self.tela.pausado:
+            return
+        if j.modo == jogo.CORRIDA:
+            proximas = [j.texto[j.pos]] if j.pos < len(j.texto) else []
+        else:
+            w = next((w for w in j.palavras if w.id == j.alvo), None)
+            if w is not None:
+                proximas = [w.texto[j.digitados]] if j.digitados < len(w.texto) else []
+            else:  # nenhuma palavra começada: vale qualquer uma que comece com esse acento
+                proximas = [w.texto[0] for w in j.palavras if w.texto]
+        layout = self.app.layout()
+        if not any(teclado.pede_acento(layout, ch, nome) for ch in proximas):
+            return
+        self.tela.acento = sinal
+        self.app.sons.tocar(TECLA)
         self.tela.update()
 
     def _quadro(self):
