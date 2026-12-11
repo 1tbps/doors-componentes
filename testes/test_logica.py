@@ -211,6 +211,16 @@ class TesteTeclasDificeis(unittest.TestCase):
         s.digitar("b")
         self.assertEqual(s.por_tecla["b"][3], 0)
 
+    def test_acento_divide_a_demora(self):
+        r = Relogio()
+        s = motor.Sessao("aé", relogio=r)
+        s.digitar("a")
+        r.t += 0.3
+        s.passo_extra()  # tecla morta (´)
+        r.t += 0.3
+        s.digitar("é")
+        self.assertAlmostEqual(s.por_tecla["é"][2], 0.3)
+
     def test_seguir_no_erro_conta_erro(self):
         s = motor.Sessao("ab")
         s.seguir_no_erro = True

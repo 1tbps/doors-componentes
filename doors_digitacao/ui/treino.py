@@ -27,13 +27,24 @@ def nome_tecla(ch):
 LINHAS = 3
 DURACOES = [(30, "30 segundos"), (60, "1 minuto"), (120, "2 minutos")]
 
+# Teclas mortas: o sinal que cada uma mostra e o acento (como em teclado.Tecla.morta_*).
+TECLAS_MORTAS = {
+    Qt.Key.Key_Dead_Acute.value: ("´", teclado.AGUDO),
+    Qt.Key.Key_Dead_Grave.value: ("`", teclado.GRAVE),
+    Qt.Key.Key_Dead_Tilde.value: ("~", teclado.TIL),
+    Qt.Key.Key_Dead_Circumflex.value: ("^", teclado.CIRCUNFLEXO),
+    Qt.Key.Key_Dead_Diaeresis.value: ("¨", teclado.TREMA),
+}
+
 
 class AreaTexto(QWidget):
     """Mostra o texto a digitar e recebe as teclas (inclusive acentos compostos por teclas mortas)."""
 
-    def __init__(self, ao_digitar, parent=None):
+    def __init__(self, ao_digitar, ao_acento, parent=None):
         super().__init__(parent)
         self.ao_digitar = ao_digitar
+        self.ao_acento = ao_acento
+        self.acento = ""  # sinal da tecla morta já apertada, esperando a letra
         self.sessao = None
         self.rolagem = False
         self.topo = 0
@@ -72,6 +83,7 @@ class AreaTexto(QWidget):
 
     def definir(self, sessao, rolagem):
         self.sessao, self.rolagem, self.topo = sessao, rolagem, 0
+        self.acento = ""
         self.largura_linhas = 0
         self.cursor = QPointF(-1, -1)
         self.update()
@@ -80,18 +92,39 @@ class AreaTexto(QWidget):
         self._tremor.start()
 
     # --- entrada de texto
+    def _digitar(self, ch):
+        self.acento = ""
+        self.ao_digitar(ch)
+
+    def _morta(self, e):
+        """Tecla morta (acento): a letra acentuada só chega na tecla seguinte, então avisa já
+        para a tela mostrar que o acento foi aceito. No Wayland só chega a tecla solta (a
+        apertada fica com a composição dos acentos); no X11 pode chegar a apertada."""
+        m = TECLAS_MORTAS.get(e.key())
+        if m is None or e.isAutoRepeat():
+            return False
+        if self.acento != m[0]:
+            self.ao_acento(*m)
+        return True
+
     def keyPressEvent(self, e):
+        if self._morta(e):
+            return
         t = e.text()
         if t and t.isprintable() and not (e.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)):
             for ch in t:
-                self.ao_digitar(ch)
+                self._digitar(ch)
             return
         super().keyPressEvent(e)
+
+    def keyReleaseEvent(self, e):
+        if not self._morta(e):
+            super().keyReleaseEvent(e)
 
     def inputMethodEvent(self, e):
         for ch in e.commitString():
             if ch.isprintable():
-                self.ao_digitar(ch)
+                self._digitar(ch)
         e.accept()
 
     def inputMethodQuery(self, q):
@@ -195,6 +228,17 @@ class AreaTexto(QWidget):
             if foco and self.piscar:
                 p.setPen(QPen(cor, 2))
                 p.drawLine(QPointF(cel.left() - 1, cel.bottom() + 3), QPointF(cel.right() + 1, cel.bottom() + 3))
+            if self.acento:
+                # acento já apertado: selo dourado com o sinal, como os passos 1 e 2 do teclado
+                d = self.cw * 0.62
+                selo = QRectF(cel.right() - d * 0.35, cel.top() - d * 0.55, d, d)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(c.ouro)
+                p.drawEllipse(selo)
+                p.setPen(c.texto if not c.escuro else c.fundo)
+                p.setFont(fonte(max(8.0, d * 0.5), QFont.Weight.Bold))
+                p.drawText(selo.adjusted(0, d * 0.12, 0, 0), Qt.AlignmentFlag.AlignCenter, self.acento)
+                p.setFont(self.fonte)
         if not foco and not s.terminou():
             # aviso para clicar
             aviso = QRectF(r.center().x() - 150, r.bottom() - 34, 300, 24)
@@ -319,7 +363,7 @@ class TelaTreino(QWidget):
         self.barra = Barra(altura=6)
         lay.addWidget(self.barra)
 
-        self.area = AreaTexto(self._digitar)
+        self.area = AreaTexto(self._digitar, self._acento)
         lay.addWidget(self.area)
 
         meio = QHBoxLayout()
@@ -421,6 +465,25 @@ class TelaTreino(QWidget):
         if r == motor.FIM:
             self._concluir()
 
+    def _acento(self, sinal, nome):
+        """Tecla morta apertada: se é o acento que o próximo caractere pede, mostra que foi
+        aceito (som, selo no cursor, teclado já na letra). Senão não faz nada: o caractere
+        composto que vier depois é que conta como certo ou errado."""
+        s = self.sessao
+        if s is None or s.terminou() or self.resultado.isVisible() or s.esperado() is None:
+            return
+        layout = self.app.layout()
+        ps = teclado.passos(layout, s.esperado())
+        if len(ps) != 2 or ps[0].fileira == 4:
+            return
+        k = teclado.fileiras(layout)[ps[0].fileira][ps[0].coluna]
+        if (k.morta_shift if ps[0].shift else k.morta_normal) != nome:
+            return
+        self.area.acento = sinal
+        s.passo_extra()
+        self.app.sons.tecla(sinal, True)
+        self._atualizar()
+
     def _tic(self):
         s = self.sessao
         if s is None:
@@ -458,6 +521,8 @@ class TelaTreino(QWidget):
             self.dica_s.setText("")
         else:
             ps = teclado.passos(layout, ch)
+            if self.area.acento and len(ps) == 2:
+                ps = ps[1:]  # o acento já foi: falta a letra
             self.teclado.definir(layout, ps)
             dedos = {teclado.dedo_de(layout, x) for x in ps}
             fil = teclado.fileiras(layout)
@@ -468,6 +533,9 @@ class TelaTreino(QWidget):
             if ch == " ":
                 self.dica_t.setText("Próximo: espaço")
                 self.dica_s.setText("polegar")
+            elif self.area.acento:
+                self.dica_t.setText(f"Próximo:  {ch}")
+                self.dica_s.setText(f"acento {self.area.acento} certo, agora {teclado.nome_passo(layout, ps[0])}")
             else:
                 self.dica_t.setText(f"Próximo:  {ch}")
                 if len(ps) > 1:

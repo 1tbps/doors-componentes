@@ -27,6 +27,7 @@ class Sessao:
         self.relogio = relogio
         self.por_tecla = {}  # tecla -> [vezes, erros, segundos somados, vezes com tempo]
         self._ultima = None  # hora da tecla anterior
+        self._extras = 0  # teclas mortas já apertadas para o caractere atual
 
     def terminou(self):
         return self.fim is not None
@@ -50,9 +51,11 @@ class Sessao:
             return FIM
         self.teclas += 1
         anterior, self._ultima = self._ultima, agora
+        teclas, self._extras = 1 + self._extras, 0
         if c == self.esperado():
             self.errou_agora = False
-            self._anotar(self.pos, None if anterior is None else agora - anterior)
+            # caractere com tecla morta (acento + letra): a demora é por tecla apertada
+            self._anotar(self.pos, None if anterior is None else (agora - anterior) / teclas)
             self.pos += 1
             if self.pos >= len(self.alvo):
                 self.fim = agora
@@ -69,6 +72,13 @@ class Sessao:
                 self.fim = agora
                 return FIM
         return ERRADO
+
+    def passo_extra(self):
+        """A tela avisa que uma tecla morta (acento) do caractere atual foi apertada."""
+        if not self.terminou():
+            if self.inicio is None:
+                self.inicio = self.relogio()
+            self._extras += 1
 
     def _anotar(self, pos, demora):
         """Guarda como foi a tecla da posição (uma vez por posição, quando o cursor passa)."""
