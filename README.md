@@ -56,7 +56,7 @@ doors-os-apt e precisa ser diferente das outras. O doors-release dela é publica
 
 ## Segredos do GitHub (Settings > Secrets and variables > Actions)
 
-- `DOORS_APT_CHAVE`: chave gpg que assina o doors-os-apt (`0F72 82E3 DC4F 1118 4AAB  EAC0 E528 BFDE 1176 F732`,
+- `DOORS_APT_CHAVE`: chave gpg que assina o doors-os-apt (`1771 8F1E 1390 372C C6F3  BFD9 DB8C B1C4 B214 0324`,
   a mesma do doors-os-ubuntu; cópia no Bitwarden).
 - `DOORS_APT_DEPLOY_KEY`: chave SSH com escrita no `doors-os-apt` (deploy key). Os dois segredos ficam
   também no repositório de cada distribuição, que publica o doors-release dela.

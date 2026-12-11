@@ -53,7 +53,7 @@ indice() {  # destinos/X.env
   local SUITE VERSAO DESTINO_NOME; . "$1"
   local D=$A/dists/$SUITE B=$A/dists/$SUITE/$COMP/binary-$ARCH; mkdir -p "$B"
   ( cd "$A" && for p in pool/comum "pool/$SUITE"; do
-      [ -d "$p" ] && dpkg-scanpackages --multiversion --arch "$ARCH" "$p" /dev/null 2>/dev/null
+      if [ -d "$p" ]; then dpkg-scanpackages --multiversion --arch "$ARCH" "$p" /dev/null 2>/dev/null; fi
     done ) > "$B/Packages"
   gzip -9nkf "$B/Packages"
   printf 'Archive: %s\nComponent: %s\nOrigin: Doors OS\nLabel: Doors OS\nArchitecture: %s\n' "$SUITE" "$COMP" "$ARCH" > "$B/Release"
