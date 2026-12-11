@@ -4,7 +4,7 @@ Comment=Ícones do Doors OS (elementary-xfce, os mesmos do Xubuntu)
 Inherits=elementary-xfce,breeze,Adwaita,hicolor
 # Precisa de ao menos uma pasta própria: sem "Directories", o Qt (Plasma) considera o tema
 # inválido e cai direto no hicolor, e quase todos os ícones somem no KDE.
-Directories=scalable/apps,status/16,status/22,status/24,devices/16,devices/22,devices/24,actions/16,actions/22,actions/24
+Directories=scalable/apps,scalable/preferences,status/16,status/22,status/24,devices/16,devices/22,devices/24,actions/16,actions/22,actions/24
 Example=folder
 
 [scalable/apps]
@@ -13,6 +13,16 @@ MinSize=8
 MaxSize=512
 Type=Scalable
 Context=Applications
+
+# Ícones das Configurações e de aplicativos que o elementary não tem: links para o Breeze,
+# criados por /usr/lib/doors/icones-completar (sem eles, o KDE corta o nome e mostra o
+# genérico do elementary: "preferences-desktop-animations" vira "preferences-desktop").
+[scalable/preferences]
+Size=32
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Preferences
 
 # Ícones da bandeja (rede, Bluetooth, brilho, volume...): do Breeze, todos da mesma família.
 # Ficam em /usr/share/doors/kde-menu/icons/Doors/ (só no XDG_DATA_DIRS do Plasma; ver

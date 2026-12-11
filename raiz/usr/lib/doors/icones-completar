@@ -29,4 +29,32 @@ for idx in /usr/share/icons/*/index.theme; do
     sed -i "0,/^Inherits=.*/s//Inherits=$novo/" "$idx"
   fi
 done
+
+# Temas Doors e Doors Escuro: o KDE, quando o elementary não tem o ícone exato, corta o nome
+# no último "-" e procura de novo no mesmo tema ANTES de olhar o Breeze. Assim
+# "preferences-desktop-animations", "preferences-desktop-search" e outros viram todos o
+# "preferences-desktop" do elementary, e as Configurações ficam cheias de ícones repetidos.
+# Para os ícones de Configurações, categorias e aplicativos, cria no tema Doors um link para
+# o ícone exato do Breeze quando o elementary só tem um nome "cortado" dele.
+completar_doors() {  # completar_doors TEMA "TEMAS-DO-ELEMENTARY" BREEZE
+  dest=/usr/share/icons/$1/scalable/preferences
+  [ -d "/usr/share/icons/$3" ] || return 0
+  rm -rf "$dest"; mkdir -p "$dest"
+  nomes=$(mktemp)
+  for t in $2; do
+    [ -d "/usr/share/icons/$t" ] && find "/usr/share/icons/$t" \( -name '*.png' -o -name '*.svg' \) -printf '%f\n'
+  done | sed 's/\.[^.]*$//' | sort -u > "$nomes"
+  find "/usr/share/icons/$3/preferences" "/usr/share/icons/$3/categories" "/usr/share/icons/$3/apps" \
+       -name '*.svg' -printf '%h/%f\n' 2>/dev/null \
+  | awk -F/ '{ n = $NF; sub(/\.svg$/, "", n); tam = $(NF-1) + 0
+               if (!(n in ar) || tam == 32 || (t[n] != 32 && tam > t[n])) { ar[n] = $0; t[n] = tam } }
+             END { for (n in ar) print n, ar[n] }' \
+  | awk 'NR == FNR { e[$1] = 1; next }
+         !($1 in e) { n = $1
+           while ((i = match(n, /-[^-]*$/)) > 0) { n = substr(n, 1, i - 1); if (n in e) { print $1, $2; break } } }' "$nomes" - \
+  | while read -r nome arq; do ln -sf "$arq" "$dest/$nome.svg"; done
+  rm -f "$nomes"
+}
+completar_doors Doors "elementary-xfce" breeze
+completar_doors DoorsEscuro "elementary-xfce-dark elementary-xfce" breeze-dark
 exit 0
