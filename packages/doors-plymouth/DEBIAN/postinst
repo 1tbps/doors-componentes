@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+T=/usr/share/plymouth/themes/doors/doors.plymouth
+if [ "$1" = configure ]; then
+  update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$T" 150
+  # na primeira instalação vira o tema padrão; depois respeita a escolha (Configurações do sistema)
+  if [ -z "$2" ]; then
+    update-alternatives --set default.plymouth "$T"
+    if [ -x /usr/sbin/plymouth-set-default-theme ]; then
+      /usr/sbin/plymouth-set-default-theme doors 2>/dev/null || true
+    fi
+    # num sistema instalado o initramfs precisa ser refeito (na montagem da ISO ele é refeito depois)
+    if [ ! -e /usr/sbin/policy-rc.d ] && [ -x /usr/sbin/update-initramfs ] && ls /boot/initrd.img-* >/dev/null 2>&1; then
+      update-initramfs -u -k all >/dev/null 2>&1 || true
+    fi
+  fi
+fi
+exit 0
