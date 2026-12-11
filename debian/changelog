@@ -1,3 +1,12 @@
+doors-digitacao (0.4.0~dev2) stonking; urgency=medium
+
+  * Música de fundo das lições: 8 faixas lo-fi da coleção Open Lo-Fi (CC0)
+    em vez de uma só, tocadas em ordem sorteada, sem repetir até tocar todas
+    e sem a mesma duas vezes seguidas. Volume nivelado entre elas
+    (sons/converter-musicas.py).
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Fri, 11 Dec 2026 13:43:53 -0300
+
 doors-digitacao (0.4.0~dev1) stonking; urgency=medium
 
   * Refeito em Python + Qt 6 para o Doors OS base Ubuntu (KDE Plasma), no
@@ -22,10 +31,6 @@ doors-digitacao (0.4.0~dev1) stonking; urgency=medium
     erro. O tempo dos caracteres acentuados é dividido pelas duas teclas.
   * O mesmo retorno no acento nos jogos (Chuva, Fatiar e Corrida): som de
     tecla e selo dourado com o acento na letra que falta.
-  * Música de fundo das lições: 8 faixas lo-fi da coleção Open Lo-Fi (CC0)
-    em vez de uma só, tocadas em ordem sorteada, sem repetir até tocar todas
-    e sem a mesma duas vezes seguidas. Volume nivelado entre elas
-    (sons/converter-musicas.py).
   * Jogos com cinco níveis de dificuldade (Muito fácil, que é o ritmo
     original de cada fase, Fácil, Normal, Difícil e Muito difícil), escolhidos
     antes da fase e guardados para a próxima vez.
