@@ -19,7 +19,7 @@
     HKLM\...\Run\DoorsEtiqueta                          abre no login de todos os usuarios
     Menu Iniciar > "Patrimonio do computador"           para trocar o Patrimonio
 
-  Gerado por packages/etiqueta-windows/build.sh (https://github.com/1tbps/doors-os).
+  Gerado por build.sh (https://github.com/1tbps/etiqueta-windows).
   Nao edite este arquivo: edite DoorsEtiqueta.cs, info-maquina.conf ou instalar.ps1.in.
 #>
 param(

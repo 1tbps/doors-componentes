@@ -14,11 +14,11 @@ no canto de cima, à direita, atrás das janelas, para todos os usuários (inclu
 
 No PowerShell **como administrador**:
 
-    irm https://raw.githubusercontent.com/1tbps/doors-os/main/packages/etiqueta-windows/instalar-etiqueta-windows.ps1 | iex
+    irm https://raw.githubusercontent.com/1tbps/etiqueta-windows/main/instalar-etiqueta-windows.ps1 | iex
 
 Já gravando o Patrimônio:
 
-    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/1tbps/doors-os/main/packages/etiqueta-windows/instalar-etiqueta-windows.ps1))) -Patrimonio 1234567890123
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/1tbps/etiqueta-windows/main/instalar-etiqueta-windows.ps1))) -Patrimonio 1234567890123
 
 Com o arquivo baixado (serve também como script de inicialização do computador numa GPO,
 que roda como SYSTEM; rodar de novo só atualiza):
@@ -46,5 +46,5 @@ Linha de comando: `DoorsEtiqueta.exe /patrimonio` (janela), `/gravar 12345678901
 ## Para quem mexe no código
 
 `DoorsEtiqueta.cs` (C# 5, para o compilador que vem no Windows), `info-maquina.conf` e
-`instalar.ps1.in` são os fontes. `sh build.sh` gera `instalar-etiqueta-windows.ps1`, que vai
+`instalar.ps1.in` são os fontes. `sh build.sh` (ícone a partir de `doors-logo-256.png`) gera `instalar-etiqueta-windows.ps1`, que vai
 no repositório para dar para baixar direto.

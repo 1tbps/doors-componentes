@@ -2,13 +2,13 @@
 # Monta o instalador da etiqueta do computador para Windows: um .ps1 só, sem acentos
 # (para funcionar com "irm ... | iex" e em qualquer PowerShell), com o programa, a
 # configuração e o ícone dentro em base64.
-#   sh packages/etiqueta-windows/build.sh
-# Gera packages/etiqueta-windows/instalar-etiqueta-windows.ps1 (vai no repositório,
+#   sh build.sh
+# Gera instalar-etiqueta-windows.ps1 (vai no repositório,
 # para dar para baixar direto do GitHub). Precisa de python3 com PIL (para o ícone).
 set -e
 AQUI=$(cd "$(dirname "$0")" && pwd)
 VERSAO=1.0.0
-LOGO=$AQUI/../doors-os/artwork/doors-logos/logo-256.png
+LOGO=$AQUI/doors-logo-256.png
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 
