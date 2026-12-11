@@ -1,12 +1,13 @@
-# Gera os componentes do Doors OS e publica no repositório APT de cada distribuição.
+# Gera os componentes do Doors OS e publica no repositório APT único (1tbps/doors-apt):
+# os pacotes comuns em pool/comum, os doors-kwin-* na pasta de cada distribuição.
 # Para rodar: aba Actions > Publicar componentes > Run workflow (dá para fazer pelo celular).
 # Só sai o que teve a versão subida (scripts/subir-versao.sh): versão já publicada não muda.
 # Os doors-kwin-* são compilados de novo a cada execução, contra o KWin atual de cada
 # distribuição; a versão deles leva a do KWin, então só são publicados quando o KWin muda.
 #
-# Distribuições: a lista "destino" abaixo + destinos/<destino>.env. Segredos de cada uma:
-#   chave: chave gpg de assinatura do APT (cópia de reserva no Bitwarden)
-#   deploy: chave SSH com escrita só no repositório APT daquela distribuição
+# Distribuições: as duas listas "destino" abaixo + destinos/<destino>.env.
+# Segredos: DOORS_APT_CHAVE (chave gpg de assinatura do APT, cópia de reserva no Bitwarden) e
+#           DOORS_APT_DEPLOY_KEY (chave SSH com escrita só no doors-apt).
 name: Publicar componentes
 
 on:
@@ -53,12 +54,9 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        include:
-          - destino: ubuntu-26.10
-            chave: DOORS_APT_CHAVE
-            deploy: DOORS_APT_DEPLOY_KEY
+        destino: [ubuntu-26.10]
     concurrency:
-      group: apt-${{ matrix.destino }}
+      group: doors-apt
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
@@ -71,8 +69,8 @@ jobs:
 
       - name: Chaves
         env:
-          CHAVE: ${{ secrets[matrix.chave] }}
-          DEPLOY: ${{ secrets[matrix.deploy] }}
+          CHAVE: ${{ secrets.DOORS_APT_CHAVE }}
+          DEPLOY: ${{ secrets.DOORS_APT_DEPLOY_KEY }}
         run: |
           K=$RUNNER_TEMP/doors-chaves; mkdir -m 700 -p "$K/gnupg"; export GNUPGHOME=$K/gnupg
           printf '%s\n' "$CHAVE" | gpg --batch --quiet --import

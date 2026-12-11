@@ -2,7 +2,14 @@
 
 As peças do Doors OS que não dependem da distribuição de base: servem ao Doors OS base Ubuntu
 (26.04 em diante) e ao Doors OS base Debian que será recriado. Cada distribuição só instala os
-pacotes daqui pelo seu repositório APT.
+pacotes daqui pelo repositório APT único do Doors, o [doors-apt](https://github.com/1tbps/doors-apt)
+(https://1tbps.github.io/doors-apt/), que tem uma pasta por distribuição:
+
+```
+pool/comum/      pacotes que servem a todas (Digitação, tema, etiqueta...): uma vez só
+pool/<suíte>/    só daquela distribuição (doors-release, doors-kwin-*)
+dists/<suíte>/   índice assinado de cada distribuição = comum + a pasta dela
+```
 
 | Caminho | O que é |
 |---|---|
@@ -29,7 +36,7 @@ da ISO) fica no repositório dela, como o [doors-os-ubuntu](https://github.com/1
    O Doors Digitação tem versão própria: entrada nova em `packages/doors-digitacao/debian/changelog`.
    Sem versão nova, a mudança não sai: versão já publicada não é trocada.
 3. Envie para o GitHub e rode **Actions > Publicar componentes > Run workflow**. Os pacotes vão para
-   o repositório APT de cada distribuição em `destinos/`; as máquinas recebem pelo Discover, e a
+   o doors-apt, para todas as distribuições de `destinos/`; as máquinas recebem pelo Discover, e a
    próxima ISO já sai com eles.
 
 Os `doors-kwin-*` são compilados de novo a cada publicação no container de cada distribuição, e a
@@ -41,12 +48,15 @@ publicar de novo.
 
 ## Nova distribuição
 
-Crie `destinos/<nome>.env` (copie o do Ubuntu e troque imagem, suíte, endereço do APT e os nomes
-dos pacotes de compilação do KWin) e acrescente-o às duas listas do
-`.github/workflows/publicar.yml`, com os segredos da chave de assinatura e da deploy key do
-repositório APT dela.
+Crie `destinos/<nome>.env` (copie o do Ubuntu e troque nome, imagem, suíte, versão e os nomes dos
+pacotes de compilação do KWin) e acrescente-o às duas listas "destino" do
+`.github/workflows/publicar.yml`. A suíte (codinome da distribuição) é o nome da pasta dela no
+doors-apt e precisa ser diferente das outras. O doors-release dela é publicado com
+`apt-publicar.sh <destino> <pasta> --da-distribuicao`.
 
 ## Segredos do GitHub (Settings > Secrets and variables > Actions)
 
-- `DOORS_APT_CHAVE`: chave gpg que assina o APT do Ubuntu (a mesma do doors-os-ubuntu; cópia no Bitwarden).
-- `DOORS_APT_DEPLOY_KEY`: chave SSH com escrita no `doors-os-ubuntu-apt` (deploy key).
+- `DOORS_APT_CHAVE`: chave gpg que assina o doors-apt (`0F72 82E3 DC4F 1118 4AAB  EAC0 E528 BFDE 1176 F732`,
+  a mesma do doors-os-ubuntu; cópia no Bitwarden).
+- `DOORS_APT_DEPLOY_KEY`: chave SSH com escrita no `doors-apt` (deploy key). Os dois segredos ficam
+  também no repositório de cada distribuição, que publica o doors-release dela.
