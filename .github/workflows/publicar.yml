@@ -1,4 +1,4 @@
-# Gera os componentes do Doors OS e publica no repositório APT único (1tbps/doors-apt):
+# Gera os componentes do Doors OS e publica no repositório APT único (1tbps/doors-os-apt):
 # os pacotes comuns em pool/comum, os doors-kwin-* na pasta de cada distribuição.
 # Para rodar: aba Actions > Publicar componentes > Run workflow (dá para fazer pelo celular).
 # Só sai o que teve a versão subida (scripts/subir-versao.sh): versão já publicada não muda.
@@ -7,7 +7,7 @@
 #
 # Distribuições: as duas listas "destino" abaixo + destinos/<destino>.env.
 # Segredos: DOORS_APT_CHAVE (chave gpg de assinatura do APT, cópia de reserva no Bitwarden) e
-#           DOORS_APT_DEPLOY_KEY (chave SSH com escrita só no doors-apt).
+#           DOORS_APT_DEPLOY_KEY (chave SSH com escrita só no doors-os-apt).
 name: Publicar componentes
 
 on:
@@ -56,7 +56,7 @@ jobs:
       matrix:
         destino: [ubuntu-26.10]
     concurrency:
-      group: doors-apt
+      group: doors-os-apt
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5

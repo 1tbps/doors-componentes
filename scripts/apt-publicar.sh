@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publica pacotes .deb no repositório APT único do Doors OS (1tbps/doors-apt, GitHub Pages),
+# Publica pacotes .deb no repositório APT único do Doors OS (1tbps/doors-os-apt, GitHub Pages),
 # com uma pasta por distribuição:
 #   pool/comum/<inicial>/<pacote>/   pacotes que servem a todas (Architecture: all), uma vez só
 #   pool/<suíte>/<inicial>/<pacote>/ só de uma distribuição (doors-release, doors-kwin-*)
@@ -8,7 +8,7 @@
 # Só usa dpkg-scanpackages, gzip, sha256sum e gpg (sem reprepro/apt-ftparchive).
 #   scripts/apt-publicar.sh <destinos/X.env> <pasta-com-debs> [--da-distribuicao] [--sem-enviar]
 #     --da-distribuicao  põe tudo na pasta da distribuição, mesmo os "all" (é o caso do doors-release)
-# Variáveis: DOORS_APT_CLONE (clone do repositório APT, padrão ~/Projects/doors-apt)
+# Variáveis: DOORS_APT_CLONE (clone do repositório APT, padrão ~/Projects/doors-os-apt)
 #            DOORS_APT_GIT   (endereço para clonar e enviar; padrão: APT_GIT_HTTPS do destino)
 #            DOORS_CHAVES    (chave de assinatura, padrão ~/.local/share/doors-chaves; NUNCA no git):
 #                            gnupg/, impressao-digital e doors-archive-keyring.asc
@@ -22,13 +22,18 @@ for o in "$@"; do
 done
 DESTINOS=$(cd "$(dirname "$DESTINO")" && pwd)   # todas as distribuições conhecidas (destinos/*.env)
 . "$DESTINO"
-A=${DOORS_APT_CLONE:-$HOME/Projects/doors-apt}
+A=${DOORS_APT_CLONE:-$HOME/Projects/doors-os-apt}
 K=${DOORS_CHAVES:-$HOME/.local/share/doors-chaves}
 export GNUPGHOME=$K/gnupg; FPR=$(cat "$K/impressao-digital")
 COMP=main; ARCH=amd64
 
 [ -d "$A/.git" ] || git clone "${DOORS_APT_GIT:-$APT_GIT_HTTPS}" "$A"
 git -C "$A" pull -q --ff-only 2>/dev/null || true   # repositório vazio na primeira vez
+# trava: o doors-os-apt antigo (Doors Debian, reprepro, outra chave) usava pool/main
+if [ -d "$A/pool/main" ]; then
+  echo "ERRO: $A tem o conteúdo do doors-os-apt antigo (pool/main). Apague o repositório no GitHub,"
+  echo "crie de novo vazio com o mesmo nome e apague este clone antes de publicar."; exit 1
+fi
 
 # 1. pool (versões antigas ficam: dá para voltar)
 novos=0
@@ -86,7 +91,7 @@ touch "$A/.nojekyll"
 cat > "$A/README.md" <<E
 # Doors OS: repositório APT
 
-Árvore pública do repositório de atualizações do Doors OS, servida em https://1tbps.github.io/doors-apt/
+Árvore pública do repositório de atualizações do Doors OS, servida em https://1tbps.github.io/doors-os-apt/
 Uma pasta por distribuição: \`pool/comum\` (pacotes que servem a todas), \`pool/<suíte>\` (só daquela)
 e \`dists/<suíte>\` (índice assinado de cada uma).
 
@@ -111,5 +116,5 @@ if git -C "$A" diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
 git -C "$A" commit -q -m "Pacotes publicados em $(date -u +%Y-%m-%d\ %H:%M) UTC ($DESTINO_NOME)"
 if [ -n "$ENVIAR" ]; then
   git -C "$A" push -q -u origin HEAD:main
-  echo "Publicado: https://1tbps.github.io/doors-apt/ (o Pages leva cerca de 1 minuto para atualizar)"
+  echo "Publicado: https://1tbps.github.io/doors-os-apt/ (o Pages leva cerca de 1 minuto para atualizar)"
 fi
