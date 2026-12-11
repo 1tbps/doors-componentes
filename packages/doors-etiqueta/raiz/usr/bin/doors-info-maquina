@@ -1,0 +1,241 @@
+#!/bin/sh
+# Doors OS: nome do computador e outras informações, para mostrar no papel de parede
+# (como o BGInfo do Windows). Usado pelo widget do KDE, pela extensão do GNOME e
+# pelo conky no Cinnamon e no XFCE, que chamam este script a cada 10 segundos.
+#
+# A primeira linha é sempre o nome do computador. As outras vêm, na ordem, do
+# arquivo de configuração (o primeiro que existir):
+#   ~/.config/doors/info-maquina.conf   (só para o seu usuário)
+#   /etc/doors/info-maquina.conf        (para todos)
+# Sem nenhum dos dois, mostra IP e domínio. Os valores possíveis estão
+# explicados em /etc/doors/info-maquina.conf.
+#
+# Saída, uma informação por linha:
+#   SUBMPLAGTI001
+#   IP: 10.0.0.15
+#   Domínio: empresa.local
+# Com --conky, as linhas saem alinhadas à direita para o conky.
+# Com --todos, mostra todos os valores (para testar).
+
+modo=""
+case "$1" in
+  --conky|--todos) modo=$1 ;;
+esac
+
+TODOS="campo usuario sistema modelo serie processador memoria disco ligado ip mac gateway dns dominio kernel"
+
+limpar() { # tira espaços das pontas e junta espaços repetidos
+  tr -s ' \t' '  ' | sed 's/^ //; s/ $//'
+}
+
+decimal() { # 3.5 -> 3,5 ; 16.0 -> 16
+  sed 's/\.0$//; s/\./,/'
+}
+
+# placa de rede da rota padrão (para MAC e DNS)
+placa_principal() {
+  ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1
+}
+
+campo_ip() {
+  # primeiro o da rota padrão, depois os das outras placas
+  # (ficam de fora as redes internas de contêineres e máquinas virtuais)
+  principal=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+  outros=$(ip -4 -o addr show scope global 2>/dev/null |
+    awk '$2 !~ /^(docker|br-|virbr|veth|vnet|lxc|lxd|podman|cni|flannel|cali|tailscale|zt)/ {split($4, a, "/"); print a[1]}')
+  ips=$(printf '%s\n%s\n' "$principal" "$outros" | awk 'NF && !visto[$0]++' | head -n 3)
+  if [ -n "$ips" ]; then
+    printf '%s\n' "$ips" | sed 's/^/IP: /'
+  else
+    echo "IP: sem rede"
+  fi
+}
+
+campo_dominio() {
+  # domínio do AD, se o computador entrou em um (Entrar no domínio: winbind, realm no smb.conf)
+  if [ -r /etc/samba/smb.conf ] && grep -qiE '^[[:space:]]*security[[:space:]]*=[[:space:]]*ads' /etc/samba/smb.conf; then
+    d=$(sed -n 's/^[[:space:]]*realm[[:space:]]*=[[:space:]]*//p' /etc/samba/smb.conf | head -n 1 | tr 'A-Z' 'a-z')
+    [ -n "$d" ] && echo "Domínio: $d" && return
+  fi
+  # domínio entrado com realm/sssd (comum no Ubuntu e no Zorin): o sssd deixa um
+  # arquivo kdcinfo.DOMINIO legível por todos
+  for f in /var/lib/sss/pubconf/kdcinfo.*; do
+    [ -e "$f" ] || continue
+    d=$(printf '%s' "${f##*/kdcinfo.}" | tr 'A-Z' 'a-z')
+    [ -n "$d" ] && echo "Domínio: $d" && return
+  done
+}
+
+campo_usuario() {
+  login=$(id -un 2>/dev/null) || return
+  nome=$(getent passwd "$login" 2>/dev/null | cut -d: -f5 | cut -d, -f1 | limpar)
+  if [ -n "$nome" ] && [ "$nome" != "$login" ]; then
+    echo "Usuário: $nome ($login)"
+  else
+    echo "Usuário: $login"
+  fi
+}
+
+campo_sistema() {
+  s=$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-$NAME}")
+  [ -n "$s" ] || s="Linux"
+  case "${XDG_CURRENT_DESKTOP:-}" in
+    *KDE*) amb=KDE ;;
+    *Cinnamon*) amb=Cinnamon ;;
+    *XFCE*) amb=XFCE ;;
+    *GNOME*) amb=GNOME ;;
+    *) amb="" ;;
+  esac
+  echo "Sistema: $s${amb:+ $amb}"
+}
+
+ruim() { # valores de fábrica que não dizem nada
+  case "$1" in
+    ""|*"To Be Filled"*|*"To be filled"*|"System Product Name"|"System manufacturer"|"Default string"|"Not Specified"|"None"|0|"0000000"*|"Unknown") return 0 ;;
+  esac
+  return 1
+}
+
+campo_modelo() {
+  fab=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null | limpar)
+  mod=$(cat /sys/class/dmi/id/product_name 2>/dev/null | limpar)
+  # a Lenovo põe um código no product_name e o nome de verdade no product_version
+  case "$fab" in
+    LENOVO|Lenovo) v=$(cat /sys/class/dmi/id/product_version 2>/dev/null | limpar); ruim "$v" || mod=$v ;;
+  esac
+  ruim "$mod" && return
+  fab=$(printf '%s' "$fab" | sed 's/,\{0,1\} Inc\.\{0,1\}$//; s/ Corporation$//; s/ Computer$//; s/^LENOVO$/Lenovo/; s/^HP$/HP/')
+  case "$mod" in
+    "$fab"*) echo "Modelo: $mod" ;;
+    *) if ruim "$fab"; then echo "Modelo: $mod"; else echo "Modelo: $fab $mod"; fi ;;
+  esac
+}
+
+campo_serie() {
+  # o arquivo do número de série só é legível pelo root; o serviço
+  # doors-info-maquina-serie copia ele para /run na hora do boot
+  s=$(cat /sys/class/dmi/id/product_serial 2>/dev/null || cat /run/doors/info-maquina/serie 2>/dev/null)
+  s=$(printf '%s' "$s" | limpar)
+  ruim "$s" && return
+  case "$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)" in
+    Dell*) echo "Service Tag: $s" ;;
+    *) echo "Nº de série: $s" ;;
+  esac
+}
+
+campo_processador() {
+  p=$(sed -n 's/^model name[[:space:]]*:[[:space:]]*//p' /proc/cpuinfo 2>/dev/null | head -n 1)
+  [ -n "$p" ] || return
+  p=$(printf '%s' "$p" | sed 's/([RrTt][Mm]\{0,1\})//g; s/ CPU / /; s/ CPU$//; s/ @ .*//; s/ [0-9]*-Core Processor$//; s/ Processor$//; s/ with Radeon.*//' | limpar)
+  echo "Processador: $p"
+}
+
+campo_memoria() {
+  awk '/^MemTotal:/ {t = $2} /^MemAvailable:/ {d = $2}
+       END { if (t > 0) printf "Memória: %.1f de %.0f GB em uso\n", (t - d) / 1048576, t / 1048576 }' \
+    /proc/meminfo 2>/dev/null | sed 's/\([0-9]\)\.\([0-9]\)/\1,\2/; s/,0 de/ de/'
+}
+
+campo_disco() {
+  df -P -B1 / 2>/dev/null | awk 'NR == 2 {
+    livre = $4 / 1e9; total = $2 / 1e9
+    printf "Disco: %.0f GB livres de %.0f GB\n", livre, total }'
+}
+
+campo_ligado() {
+  s=$(cut -d. -f1 /proc/uptime 2>/dev/null) || return
+  [ -n "$s" ] || return
+  d=$((s / 86400)); h=$((s % 86400 / 3600)); m=$((s % 3600 / 60))
+  if [ "$d" -gt 0 ]; then
+    if [ "$d" = 1 ]; then t="1 dia"; else t="$d dias"; fi
+    echo "Ligado há $t e $h h"
+  elif [ "$h" -gt 0 ]; then
+    echo "Ligado há $h h $m min"
+  else
+    echo "Ligado há $m min"
+  fi
+}
+
+campo_mac() {
+  placa=$(placa_principal)
+  if [ -z "$placa" ]; then # sem rede: a primeira placa com fio
+    placa=$(ls /sys/class/net 2>/dev/null | grep -E '^(en|eth)' | head -n 1)
+  fi
+  [ -n "$placa" ] && [ -r "/sys/class/net/$placa/address" ] || return
+  mac=$(tr 'a-f' 'A-F' < "/sys/class/net/$placa/address")
+  echo "MAC: $mac"
+}
+
+campo_gateway() {
+  g=$(ip -4 route show default 2>/dev/null | awk '{print $3; exit}')
+  [ -n "$g" ] && echo "Gateway: $g"
+}
+
+campo_dns() {
+  placa=$(placa_principal)
+  dns=""
+  if [ -n "$placa" ] && command -v nmcli >/dev/null 2>&1; then
+    dns=$(nmcli -g IP4.DNS device show "$placa" 2>/dev/null | tr '|' '\n' | limpar_linhas)
+  fi
+  if [ -z "$dns" ] && command -v resolvectl >/dev/null 2>&1 && [ -n "$placa" ]; then
+    dns=$(resolvectl dns "$placa" 2>/dev/null | sed 's/^[^:]*://' | tr ' ' '\n' | grep -E '^[0-9.]+$')
+  fi
+  if [ -z "$dns" ]; then
+    dns=$(awk '$1 == "nameserver" && $2 !~ /^127\./ && $2 ~ /^[0-9.]+$/ {print $2}' /etc/resolv.conf 2>/dev/null)
+  fi
+  dns=$(printf '%s\n' "$dns" | awk 'NF && !visto[$0]++' | head -n 2 | paste -sd, - | sed 's/,/, /g')
+  [ -n "$dns" ] && echo "DNS: $dns"
+}
+
+limpar_linhas() {
+  sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$'
+}
+
+campo_campo() {
+  # Patrimônio (ex.: "Patrimônio: 12345"), gravado pelo assistente Entrar no domínio
+  [ -r /etc/doors/info-maquina-campo ] && sed 's/\r$//; /^[[:space:]]*$/d' /etc/doors/info-maquina-campo | head -n 3
+}
+
+campo_kernel() {
+  echo "Kernel: $(uname -r)"
+}
+
+# lista de valores a mostrar: uma linha por valor, como no arquivo de configuração
+valores() {
+  if [ "$modo" = --todos ]; then
+    printf '%s\n' $TODOS
+    return
+  fi
+  for conf in "${XDG_CONFIG_HOME:-$HOME/.config}/doors/info-maquina.conf" /etc/doors/info-maquina.conf; do
+    if [ -r "$conf" ]; then
+      sed 's/\r$//; s/^[[:space:]]*//; /^#/d; /^$/d' "$conf"
+      return
+    fi
+  done
+  printf '%s\n' campo ip dominio
+}
+
+nome=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null)
+nome=${nome%%.*}
+
+{
+  echo "$nome"
+  valores | while IFS= read -r linha; do
+    chave=${linha%%[[:space:]]*}
+    case "$chave" in
+      texto)
+        resto=${linha#texto}
+        resto=$(printf '%s' "$resto" | sed 's/^[[:space:]]*//')
+        [ -n "$resto" ] && printf '%s\n' "$resto"
+        ;;
+      campo|ip|dominio|usuario|sistema|modelo|serie|processador|memoria|disco|ligado|mac|gateway|dns|kernel)
+        "campo_$chave" 2>/dev/null
+        ;;
+    esac
+  done
+} | if [ "$modo" = "--conky" ]; then
+  # primeira linha (nome) maior; todas alinhadas à direita; o $ do texto não vira variável do conky
+  awk '{gsub(/\$/, "$$")} NR == 1 {print "${alignr}${font Noto Sans:bold:size=16}" $0 "${font}"; next} {print "${alignr}" $0}'
+else
+  cat
+fi

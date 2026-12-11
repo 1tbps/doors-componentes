@@ -1,12 +1,12 @@
 Package: doors-kde-tema
-Version: @VERSION@
+Version: 2026.12.11
 Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: kde
 Priority: optional
 Depends: plasma-desktop, breeze, elementary-xfce-icon-theme, bibata-cursor-theme, sddm-theme-breeze, kde-config-gtk-style, breeze-gtk-theme
 Recommends: doors-kwin-cantos, doors-kwin-botoes
-Homepage: https://github.com/1tbps/doors-os-ubuntu
+Homepage: https://github.com/1tbps/doors-componentes
 Description: aparência do Doors OS no KDE Plasma
  Temas globais Doors Claro e Doors Escuro (base Breeze, painel translúcido,
  aplicativos GTK acompanham), menu com ícones coloridos nas categorias,

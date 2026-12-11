@@ -1,10 +1,10 @@
 Package: doors-papeis-de-parede
-Version: @VERSION@
+Version: 2026.12.11
 Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: graphics
 Priority: optional
-Homepage: https://github.com/1tbps/doors-os-ubuntu
+Homepage: https://github.com/1tbps/doors-componentes
 Description: papéis de parede do Doors OS
  Os papéis de parede do Doors OS (Colina ensolarada, Aurora, Oceano...) para
  o KDE Plasma. Papéis novos chegam pelas atualizações do sistema, junto com

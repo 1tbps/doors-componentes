@@ -1,0 +1,11 @@
+Package: doors-kwin-botoes
+Version: 2026.12.11
+Architecture: amd64
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Section: kde
+Priority: optional
+Homepage: https://github.com/kupiqu/SierraBreezeEnhanced
+Description: botões redondos estilo macOS nas janelas (Doors OS)
+ Decoração de janelas "Sierra Breeze Enhanced" (de kupiqu e colaboradores),
+ baseada no Breeze: botões redondos de fechar, minimizar e maximizar, seguindo o
+ esquema de cores do Doors.

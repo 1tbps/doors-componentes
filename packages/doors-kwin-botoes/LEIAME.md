@@ -5,7 +5,7 @@ no Breeze): botões redondos no estilo do macOS (fechar, minimizar, maximizar) e
 esquema de cores (Doors Claro / Doors Escuro).
 
 - `fonte/`: cópia do projeto original, commit `4a4f085`, sem mudanças.
-- Compilada na montagem da ISO por `scripts/compilar-kde.sh`, contra o KWin da ISO.
-  Se não compilar, a ISO sai com a decoração Breeze (o KWin volta sozinho para ela).
+- Compilada por `scripts/compilar-kwin.sh` no container de cada distribuição, contra o KWin
+  dela. Se não compilar, a distribuição fica com a decoração Breeze (o KWin volta sozinho para ela).
 - Padrões do Doors em `/etc/xdg/sierrabreezeenhancedrc` (pacote doors-kde-tema).
 - Origem: https://github.com/kupiqu/SierraBreezeEnhanced

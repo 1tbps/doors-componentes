@@ -1,0 +1,11 @@
+Package: doors-kwin-cantos
+Version: 2026.12.11
+Architecture: amd64
+Maintainer: Doors OS Project <noreply@doors-os.invalid>
+Section: kde
+Priority: optional
+Homepage: https://github.com/matinlotfali/KDE-Rounded-Corners
+Description: cantos arredondados e contorno colorido nas janelas (Doors OS)
+ Efeito do KWin "Rounded Corners" (KDE-Rounded-Corners, de Matin Lotfaliei e
+ colaboradores). Arredonda os cantos das janelas e desenha um contorno na cor de
+ destaque na janela ativa.

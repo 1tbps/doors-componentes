@@ -1,5 +1,5 @@
 Package: doors-oh-my-bash
-Version: @VERSION@
+Version: 2026.12.11
 Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: shells

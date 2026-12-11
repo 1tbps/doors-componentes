@@ -1,0 +1,76 @@
+#!/bin/bash
+# Etiqueta do computador: troca o Patrimônio que aparece no papel de parede,
+# embaixo do nome do computador. Formato 000.000000000-0 (13 números).
+#
+#   doors-patrimonio                    pergunta numa janela (pede a senha)
+#   sudo doors-patrimonio 1234567890123 grava direto (aceita com ou sem ponto e hífen)
+#   sudo doors-patrimonio --apagar      tira o Patrimônio do papel de parede
+set -e
+CAMPO=/etc/doors/info-maquina-campo
+TITULO="Patrimônio do computador"
+
+formatar() {  # -> 000.000000000-0 ; vazio = sem patrimônio ; status 1 = inválido
+  local n
+  n=$(printf '%s' "$1" | tr -cd '0-9')
+  [ -z "$n" ] && [ -z "$(printf '%s' "$1" | tr -d '[:space:]')" ] && return 0
+  [ ${#n} -eq 13 ] || return 1
+  printf '%s.%s-%s' "${n:0:3}" "${n:3:9}" "${n:12:1}"
+}
+
+atual() { sed -n 's/^Patrimônio:[[:space:]]*//p' "$CAMPO" 2>/dev/null | head -n 1; }
+
+gravar() {  # gravar "valor formatado" (vazio apaga)
+  if [ -n "$1" ]; then
+    mkdir -p "$(dirname "$CAMPO")"
+    printf 'Patrimônio: %s\n' "$1" > "$CAMPO"
+    chmod 644 "$CAMPO"
+  else
+    rm -f "$CAMPO"
+  fi
+}
+
+# --- modo direto (root): doors-patrimonio NUMERO | --apagar | --gravar-formatado VALOR
+if [ $# -gt 0 ]; then
+  if [ "$(id -u)" != 0 ]; then echo "Rode com sudo." >&2; exit 1; fi
+  case "$1" in
+    --apagar) gravar ""; echo "O Patrimônio saiu do papel de parede."; exit 0 ;;
+    --gravar-formatado) v=${2:-} ;;
+    *) v=$1 ;;
+  esac
+  if ! f=$(formatar "$v"); then
+    echo "Patrimônio inválido: \"$v\". Ele tem 13 números, no formato 000.000000000-0." >&2
+    exit 1
+  fi
+  gravar "$f"
+  if [ -n "$f" ]; then echo "Patrimônio: $f"; else echo "O Patrimônio saiu do papel de parede."; fi
+  exit 0
+fi
+
+# --- modo janela (usuário comum)
+if ! command -v kdialog >/dev/null || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+  echo "uso: sudo $0 000.000000000-0   (ou --apagar)" >&2
+  exit 1
+fi
+k() { kdialog --title "$TITULO" "$@" 2>/dev/null; }
+
+valor=$(atual)
+while :; do
+  r=$(k --inputbox "Patrimônio deste computador, no formato 000.000000000-0
+(pode digitar só os números). Aparece no papel de parede, embaixo do nome.
+Deixe em branco para tirar." "$valor") || exit 0
+  if f=$(formatar "$r"); then break; fi
+  k --sorry "Patrimônio inválido: \"$r\".
+Ele tem 13 números, no formato 000.000000000-0."
+  valor=$r
+done
+
+if ! pkexec /usr/bin/doors-patrimonio --gravar-formatado "$f" >/dev/null; then
+  k --error "Não deu para gravar (senha cancelada ou sem permissão de administrador)."
+  exit 1
+fi
+if [ -n "$f" ]; then
+  k --msgbox "Pronto: Patrimônio $f.
+Aparece no papel de parede em até 10 segundos."
+else
+  k --msgbox "Pronto: o Patrimônio saiu do papel de parede."
+fi

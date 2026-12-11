@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Patrimônio do computador
+Comment=Número de patrimônio que aparece na etiqueta do papel de parede
+Exec=doors-patrimonio
+Icon=document-edit
+Categories=System;Settings;
+Keywords=patrimônio;patrimonio;etiqueta;bginfo;

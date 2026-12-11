@@ -5,7 +5,7 @@
      própria e acesso à tela (allow_gui mantém DISPLAY e XAUTHORITY; as caixas do kdialog abrem como quem chamou). -->
 <policyconfig>
   <vendor>Doors OS</vendor>
-  <vendor_url>https://github.com/1tbps/doors-os</vendor_url>
+  <vendor_url>https://github.com/1tbps/doors-componentes</vendor_url>
 
   <action id="org.doors-os.entrar-dominio">
     <description>Entrar no domínio</description>
