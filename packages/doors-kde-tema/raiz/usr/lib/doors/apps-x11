@@ -1,0 +1,25 @@
+#!/bin/sh
+# Doors OS: apps feitos com o motor do Chrome (Chrome, Claude, VS Code, Discord...) abrem em
+# modo X11 (XWayland). Direto no Wayland eles usam uma tabela de acentos própria, que ignora
+# o ~/.XCompose do Doors: ' + c saía ć em vez de ç. Cópias dos atalhos, com
+# --ozone-platform=x11, ficam em /usr/local/share/applications (vem antes de /usr/share).
+# Roda pelo gatilho do dpkg sempre que um programa é instalado ou atualizado.
+set -eu
+O=/usr/share/applications
+D=/usr/local/share/applications
+APPS="google-chrome.desktop google-chrome-beta.desktop chromium.desktop claude-desktop.desktop
+      code.desktop discord.desktop slack.desktop teams-for-linux.desktop obsidian.desktop
+      microsoft-edge.desktop brave-browser.desktop"
+mkdir -p "$D"
+for a in $APPS; do
+  if [ -f "$O/$a" ]; then
+    sed -E '/^(Exec|TryExec)=/{/--ozone-platform/!s/^(Exec=[^ ]+)/\1 --ozone-platform=x11/}' \
+      "$O/$a" > "$D/$a.tmp"
+    printf '# Doors OS: cópia de %s com --ozone-platform=x11 (ç certo). Gerado por /usr/lib/doors/apps-x11.\n' "$O/$a" \
+      | cat - "$D/$a.tmp" > "$D/$a"
+    rm -f "$D/$a.tmp"
+  elif [ -f "$D/$a" ] && grep -q '^# Doors OS: cópia de' "$D/$a"; then
+    rm -f "$D/$a"   # programa desinstalado
+  fi
+done
+command -v update-desktop-database >/dev/null && update-desktop-database -q "$D" || true

@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "doors-espaco-janelas",
+        "Name": "Janelas maximizadas com espaço (Doors)",
+        "Name[pt_BR]": "Janelas maximizadas com espaço (Doors)",
+        "Description": "Maximized windows keep a gap around them, like macOS, so corners, border and the floating panel stay visible.",
+        "Description[pt_BR]": "Janelas maximizadas ficam com um espaço em volta, como no macOS: os cantos, a borda e o painel flutuante continuam aparecendo.",
+        "Icon": "preferences-system-windows",
+        "Authors": [{ "Name": "Doors OS" }],
+        "License": "GPL-2.0-or-later",
+        "Version": "1.0",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

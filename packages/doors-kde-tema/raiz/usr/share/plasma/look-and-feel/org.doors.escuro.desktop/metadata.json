@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Doors OS Project" } ],
+        "Category": "",
+        "Description": "Tema escuro do Doors OS: janelas, painel e menu escuros",
+        "Id": "org.doors.escuro.desktop",
+        "License": "GPLv2+",
+        "Name": "Doors Escuro",
+        "Website": "https://github.com/1tbps/doors-os-ubuntu"
+    }
+}

@@ -1,0 +1,24 @@
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=DoorsClaro
+
+[kdeglobals][Icons]
+Theme=Doors
+
+[plasmarc][Theme]
+name=doors
+
+[Wallpaper]
+Image=DoorsBibliotecadia
+
+[kcminputrc][Mouse]
+cursorTheme=Bibata-Modern-Classic
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.sierrabreezeenhanced
+theme=Sierra Breeze Enhanced
+
+[ksplashrc][KSplash]
+Theme=org.doors.claro.desktop

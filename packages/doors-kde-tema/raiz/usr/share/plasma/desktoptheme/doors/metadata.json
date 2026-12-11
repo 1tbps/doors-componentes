@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "KDE Visual Design Group e Doors OS" } ],
+        "Category": "",
+        "Description": "Breeze mais translúcido (painel, menus e dicas com efeito de vidro); segue o esquema de cores",
+        "EnabledByDefault": true,
+        "Id": "doors",
+        "License": "LGPL",
+        "Name": "Doors",
+        "Website": "https://github.com/1tbps/doors-os-ubuntu"
+    },
+    "X-Plasma-API": "5.0"
+}
