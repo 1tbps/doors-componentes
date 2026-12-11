@@ -23,8 +23,8 @@ painel.addWidget("org.kde.plasma.systemtray");
 painel.addWidget("org.kde.plasma.digitalclock");
 painel.addWidget("org.kde.plasma.showdesktop");
 
-// Área de trabalho: papel de parede "Colina ensolarada" e etiqueta do computador
+// Área de trabalho: papel de parede "Biblioteca mágica (dia)" e etiqueta do computador
 var mesa = desktops()[0];
 mesa.wallpaperPlugin = "org.kde.image";
 mesa.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-mesa.writeConfig("Image", "file:///usr/share/wallpapers/DoorsColina/");
+mesa.writeConfig("Image", "file:///usr/share/wallpapers/DoorsBibliotecadia/");
