@@ -1,8 +1,9 @@
 """Lições em sequência e geração dos textos de cada uma (adaptados ao layout)."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 
-from .teclado import ABNT2, adaptar, digitavel
+from .teclado import ABNT2, adaptar, digitavel, passos
 from .textos import FRASES, FRASES_ACENTOS, FRASES_CURTAS, FRASES_NUMEROS, FRASES_SIMPLES, PALAVRAS
 
 TECLAS, MAIUSCULAS, ACENTOS, NUMEROS, FRASES_T = "teclas", "maiusculas", "acentos", "numeros", "frases"
@@ -191,3 +192,75 @@ def texto(i, l, semente, tamanho):
 def frases(l, semente, tamanho, lista=FRASES):
     """Frases sorteadas (testes de velocidade, última lição e corrida)."""
     return " ".join(_sortear([adaptar(l, f) for f in lista], Sorteio(semente), tamanho))
+
+
+@lru_cache(maxsize=None)
+def _vocabulario():
+    """Todas as palavras do conteúdo (lista de palavras e palavras das frases), em minúsculas."""
+    ws = set(PALAVRAS)
+    for lista in (FRASES, FRASES_CURTAS, FRASES_SIMPLES, FRASES_ACENTOS):
+        for f in lista:
+            for w in f.lower().split():
+                w = w.strip(".,;:!?")
+                if w.isalpha():
+                    ws.add(w)
+    return tuple(sorted(ws))
+
+
+def reforco(teclas, l, semente, tamanho=150):
+    """Treino das teclas difíceis (`teclas`, da que mais precisa de treino para a que menos):
+    aquecimento com cada tecla e depois palavras que as usam, com as primeiras aparecendo mais.
+    Números viram grupos de algarismos; pontuação vai no fim das palavras."""
+    alvo = [c for c in dict.fromkeys(adaptar(l, "".join(teclas))) if not c.isspace()]
+    if not alvo:
+        return frases(l, semente, tamanho)
+    r = Sorteio(semente ^ 0x5EED)
+    simples = [c for c in alvo if c.isalpha() and len(passos(l, c)) == 1]  # letras sem tecla morta
+    base = "asdfjkl"
+    digitos = [c for c in alvo if c.isdigit()]
+    pont = [c for c in alvo if not c.isalnum()]
+    letras = [c for c in alvo if c.isalpha()]
+    palavras = {c: [] for c in letras}
+    for w in _vocabulario():
+        a = adaptar(l, w)
+        if a and len(a) == len(w):
+            for c in letras:
+                if c in a:
+                    palavras[c].append(a)
+    partes = []
+
+    def total():
+        return sum(len(x) + 1 for x in partes)
+
+    # 1) aquecimento: cada tecla três vezes e com as teclas da posição de descanso
+    for c in alvo:
+        partes.append(c * 3)
+    for _ in range(min(4, 2 * len(simples)) if simples else 0):
+        c = simples[r.ate(len(simples))]
+        partes.append(c + base[r.ate(len(base))] + c)
+
+    # 2) palavras, números e pontuação, sorteando mais vezes as primeiras teclas
+    def sortear_tecla(lista):
+        return lista[min(r.ate(len(lista)), r.ate(len(lista)))]
+
+    seguidas = 0
+    while total() < tamanho:
+        c = sortear_tecla(alvo)
+        if c.isdigit():  # grupo de algarismos, metade deles a tecla treinada
+            partes.append("".join(c if r.ate(2) else str(r.ate(10)) for _ in range(3 + r.ate(3))))
+        elif c in palavras and palavras[c]:
+            w = palavras[c][r.ate(len(palavras[c]))]
+            if pont and r.ate(3) == 0:
+                w += pont[r.ate(len(pont))]
+            partes.append(w)
+        elif c in pont:
+            outras = [w for ws in palavras.values() for w in ws] or [x for x in _vocabulario() if adaptar(l, x) == x]
+            w = outras[r.ate(len(outras))]
+            # hífen entre duas palavras (como em guarda-chuva); o resto no fim da palavra
+            partes.append(w + c + outras[r.ate(len(outras))] if c == "-" else w + c)
+        else:  # letra sem palavra no conteúdo: combinação com a posição de descanso
+            partes.append("".join(c if k % 2 == 0 else base[r.ate(len(base))] for k in range(3 + r.ate(2))))
+        seguidas += 1
+        if seguidas > 500:
+            break
+    return "".join(ch for ch in " ".join(partes) if digitavel(l, ch)).strip()

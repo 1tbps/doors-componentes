@@ -18,6 +18,12 @@ from .estilo import Cores, alfa, caixa, fonte, fonte_mono, mix, pintor
 from .teclado_tela import Maos, TecladoTela
 
 LARGURA_LINHA = 52
+
+
+def nome_tecla(ch):
+    """Como mostrar uma tecla num chip ou numa frase (letras em maiúscula)."""
+    return ch.upper() if ch.isalpha() else ch
+
 LINHAS = 3
 DURACOES = [(30, "30 segundos"), (60, "1 minuto"), (120, "2 minutos")]
 
@@ -353,7 +359,7 @@ class TelaTreino(QWidget):
             self.resultado.setGeometry(self.rect())
         super().resizeEvent(e)
 
-    # modo: ("licao", i) ou ("teste", segundos)
+    # modo: ("licao", i), ("teste", segundos) ou ("reforco", teclas)
     def abrir(self, modo):
         self.modo = modo
         self.resultado.hide()
@@ -375,6 +381,15 @@ class TelaTreino(QWidget):
                 self.novas.addWidget(rotulo("Teclas novas", suave=True, quebra=False))
                 for ch in novas:
                     self.novas.addWidget(ChipTecla(ch.upper() if ch.isalpha() else ch))
+        elif tipo == "reforco":
+            self.b_voltar.setText("Voltar")
+            self.titulo.setText("Treino das teclas difíceis")
+            self.sub.setText("Exercícios com as teclas em que você mais erra ou demora. Vá com calma: acertar é o que importa.")
+            self.antes = {k: self.app.progresso.taxa_erro(k) for k in val}
+            texto, limite = licoes.reforco(val, layout, semente, 160), None
+            self.novas.addWidget(rotulo("Teclas do treino", suave=True, quebra=False))
+            for ch in val[:6]:
+                self.novas.addWidget(ChipTecla(nome_tecla(ch)))
         else:
             nome = dict(DURACOES).get(val, "")
             self.b_voltar.setText("Testes")
@@ -467,8 +482,18 @@ class TelaTreino(QWidget):
         ppm, prec, n = s.ppm(), s.precisao(), s.pos
         pr = self.app.progresso
         tipo, val = self.modo
+        pr.registrar_teclas(s.por_tecla)
         botoes = [("Tentar de novo", "view-refresh", lambda: self.abrir(self.modo), False)]
-        if tipo == "licao":
+        if tipo == "reforco":
+            st = None
+            ganho = pr.registrar_reforco(n)
+            titulo, msg = self._comparar(s, val)
+            novas = tuple(d.tecla for d in pr.teclas_dificeis() if teclado.digitavel(self.app.layout(), d.tecla))
+            if novas and novas != tuple(val):
+                botoes.append(("Treinar as difíceis de agora", "go-next", lambda: self.abrir(("reforco", novas)), True))
+            else:
+                botoes[0] = botoes[0][:3] + (True,)
+        elif tipo == "licao":
             st = motor.estrelas(ppm, prec, LICOES[val].meta_ppm)
             ganho = pr.registrar_licao(val, Resultado(st, round(ppm), round(prec)), n)
             if st == 0:
@@ -490,12 +515,32 @@ class TelaTreino(QWidget):
             else:
                 titulo, msg = "Teste concluído", f"Seu recorde é {anterior} palavras por minuto."
             botoes[0] = botoes[0][:3] + (True,)
+        piores = s.piores()
+        if piores and tipo != "reforco":
+            msg += "\nMais erros nesta rodada: " + ", ".join(nome_tecla(k) for k in piores) + "."
         pr.salvar()
         nivel = pr.nivel()[0]
         botoes.append(("Voltar", "go-previous", lambda: self.voltar(), False))
         self.app.sons.tocar(CONCLUSAO)
         self.app.progresso_mudou()
         self.resultado.mostrar(st, titulo, msg + f"\nVocê está no nível {nivel}.", ppm, prec, ganho, botoes)
+
+    def _comparar(self, s, teclas):
+        """Título e mensagem do fim do treino: o erro de cada tecla agora e antes."""
+        partes, melhorou, piorou = [], 0, 0
+        for k in teclas:
+            e = s.por_tecla.get(k)
+            if not e or not e[0]:
+                continue
+            agora, antes = e[1] / e[0], self.antes.get(k, 0.0)
+            partes.append(f"{nome_tecla(k)}: {agora * 100:.0f}% (antes {antes * 100:.0f}%)")
+            melhorou += agora < antes
+            piorou += agora > antes
+        if not partes:
+            return "Treino concluído", "Continue praticando."
+        titulo = "Melhorou!" if melhorou > piorou else "Treino concluído"
+        linhas = ["   ·   ".join(partes[k:k + 3]) for k in range(0, min(len(partes), 6), 3)]
+        return titulo, "Erros em cada tecla nesta rodada:\n" + "\n".join(linhas)
 
     def parar(self):
         self.relogio.stop()

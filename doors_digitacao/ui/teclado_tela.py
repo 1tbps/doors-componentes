@@ -54,6 +54,7 @@ class TecladoTela(QWidget):
         super().__init__(parent)
         self.layout_ = teclado.ABNT2
         self.destaque = ()
+        self.calor = {}  # (fileira, coluna) -> 0..1: mapa das teclas em que mais erra
         self.pulso = 0.0
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setMinimumHeight(190)
@@ -78,6 +79,12 @@ class TecladoTela(QWidget):
         elif not self.destaque:
             self._t.stop()
             self.pulso = 0.0
+        self.update()
+
+    def definir_calor(self, layout, calor):
+        """Mostra o teclado como mapa: quanto mais vermelha a tecla, mais precisa de treino."""
+        self.layout_ = layout
+        self.calor = dict(calor)
         self.update()
 
     def _pulsar(self):
@@ -136,6 +143,10 @@ class TecladoTela(QWidget):
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(alfa(c.destaque, 0.18 + 0.22 * self.pulso))
             p.drawRoundedRect(brilho, raio * 1.4, raio * 1.4)
+        elif self.calor:
+            v = self.calor.get((f, col), 0.0) if col is not None else 0.0
+            neutra = mix(c.cartao, c.texto, 0.07)
+            topo = mix(neutra, c.negativo, 0.18 + 0.62 * v) if v > 0 else neutra
         elif dedo is not None:
             forte = 0.42 if dedo in dedos_ativos and self.destaque else 0.24
             topo = c.dedo(dedo, forte)

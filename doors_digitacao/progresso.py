@@ -13,6 +13,21 @@ class Resultado:
 
 
 @dataclass
+class TeclaDificil:
+    tecla: str
+    erro: float  # fração das vezes em que errou (0 a 1)
+    demora: float  # tempo médio até acertar, em segundos (0 = sem medida)
+    lenta: bool  # bem mais lenta que a média das outras teclas
+    peso: float  # quanto precisa de treino (para ordenar)
+
+
+# Só as tentativas mais recentes contam: passando deste número, os totais da tecla caem pela
+# metade (quem melhorou vê a tecla sair da lista).
+JANELA_TECLA = 300
+MINIMO_TECLA = 20  # vezes que a tecla precisa aparecer para entrar na conta
+
+
+@dataclass
 class Teste:
     data: str
     ppm: int
@@ -41,6 +56,7 @@ class Progresso:
     fases: list = field(default_factory=list)  # estrelas de cada fase da chuva de palavras
     outros_jogos: dict = field(default_factory=dict)  # "fatiar"/"corrida" -> estrelas de cada fase
     recordes: dict = field(default_factory=dict)  # recorde do modo sem fim de cada jogo (além da chuva)
+    teclas: dict = field(default_factory=dict)  # tecla -> [vezes, erros, milissegundos, vezes com tempo]
 
     @staticmethod
     def de_texto(t):
@@ -70,6 +86,11 @@ class Progresso:
                     while len(lista) <= i:
                         lista.append(0)
                     lista[i] = min(nums[0], 3)
+                continue
+            if k.startswith("tecla."):
+                cod = _int(k[6:], -1)
+                if 32 < cod < 0x110000 and len(nums) == 4 and min(nums) >= 0:
+                    p.teclas[chr(cod)] = nums
                 continue
             if k.startswith("recorde.") and len(nums) == 1:
                 p.recordes[k[8:]] = nums[0]
@@ -126,6 +147,8 @@ class Progresso:
         for i, r in enumerate(self.licoes):
             if r.estrelas > 0 or r.ppm > 0:
                 s += f"licao.{i}={r.estrelas},{r.ppm},{r.precisao}\n"
+        for k, e in sorted(self.teclas.items()):
+            s += f"tecla.{ord(k)}={e[0]},{e[1]},{e[2]},{e[3]}\n"
         for t in self.testes:
             s += f"teste={t.data.replace(',', ' ')},{t.ppm},{t.precisao}\n"
         return s
@@ -151,6 +174,46 @@ class Progresso:
         ganho = caracteres * 2
         self.pontos += ganho
         return ganho
+
+    def registrar_reforco(self, caracteres):
+        """Treino das teclas difíceis: pontos como num teste. Devolve os pontos ganhos."""
+        ganho = caracteres * 2
+        self.pontos += ganho
+        return ganho
+
+    def registrar_teclas(self, por_tecla):
+        """Soma as estatísticas de uma sessão (motor.Sessao.por_tecla)."""
+        for k, (vezes, erros, segundos, n) in por_tecla.items():
+            e = self.teclas.setdefault(k, [0, 0, 0, 0])
+            e[0] += vezes
+            e[1] += erros
+            e[2] += round(segundos * 1000)
+            e[3] += n
+            if e[0] > JANELA_TECLA:
+                e[:] = [x // 2 for x in e]
+
+    def taxa_erro(self, tecla):
+        e = self.teclas.get(tecla)
+        return e[1] / e[0] if e and e[0] else 0.0
+
+    def teclas_dificeis(self, n=6):
+        """As teclas que mais precisam de treino: as que mais erra e as que demora mais
+        para achar (comparadas com as outras teclas da mesma pessoa)."""
+        tempos = sorted(e[2] / e[3] for e in self.teclas.values() if e[3] >= 10)
+        mediana = tempos[len(tempos) // 2] if len(tempos) >= 5 else 0
+        v = []
+        for k, (vezes, erros, ms, nt) in self.teclas.items():
+            if vezes < MINIMO_TECLA:
+                continue
+            erro = erros / vezes
+            demora = ms / nt / 1000 if nt >= 10 else 0.0
+            ritmo = demora * 1000 / mediana if mediana and demora else 1.0
+            lenta = ritmo >= 1.4
+            peso = erro * 100 + max(0.0, ritmo - 1) * 15
+            if erro >= 0.04 or lenta:
+                v.append(TeclaDificil(k, erro, demora, lenta, peso))
+        v.sort(key=lambda d: (-d.peso, d.tecla))
+        return v[:n]
 
     def liberada(self, i):
         """A primeira sempre; as outras depois de ao menos 1 estrela na anterior."""

@@ -10,6 +10,12 @@ doors-digitacao (0.4.0~dev1) stonking; urgency=medium
   * Jogos: além da Chuva de palavras, Fatiar palavras (as palavras são
     lançadas para o alto e você corta digitando) e Corrida contra o relógio (o atleta
     corre enquanto você digita; palavras-brinde difíceis dão segundos extras).
+  * Teclas difíceis: as lições e os testes anotam os erros e o tempo de cada
+    tecla (só as tentativas recentes contam). A página Progresso mostra as
+    teclas que mais precisam de atenção e um mapa do teclado com os erros;
+    o "Treino das teclas difíceis" gera exercícios com elas e, no fim, mostra
+    o erro de cada uma antes e depois. O resultado das lições e dos testes diz
+    em quais teclas houve mais erros.
   * Jogos com cinco níveis de dificuldade (Muito fácil, que é o ritmo
     original de cada fase, Fácil, Normal, Difícil e Muito difícil), escolhidos
     antes da fase e guardados para a próxima vez.

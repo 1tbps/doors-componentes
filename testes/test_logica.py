@@ -190,6 +190,70 @@ def _digitar_palavra(p, k):
     return ev
 
 
+class TesteTeclasDificeis(unittest.TestCase):
+    def test_sessao_conta_por_tecla(self):
+        r = Relogio()
+        s = motor.Sessao("Aba b", relogio=r)
+        for ch in "Axba b":  # erra o b uma vez
+            r.t += 0.3
+            s.digitar(ch)
+        self.assertEqual(s.por_tecla["a"][:2], [2, 0])  # maiúscula conta como minúscula
+        self.assertEqual(s.por_tecla["b"][:2], [2, 1])
+        self.assertNotIn(" ", s.por_tecla)
+        self.assertEqual(s.por_tecla["b"][3], 1)  # o b errado não entra na média de tempo
+        self.assertEqual(s.piores(minimo=1), ["b"])
+
+    def test_pausa_nao_conta_como_demora(self):
+        r = Relogio()
+        s = motor.Sessao("ab", relogio=r)
+        s.digitar("a")
+        r.t += 30
+        s.digitar("b")
+        self.assertEqual(s.por_tecla["b"][3], 0)
+
+    def test_seguir_no_erro_conta_erro(self):
+        s = motor.Sessao("ab")
+        s.seguir_no_erro = True
+        s.digitar("x")
+        s.digitar("b")
+        self.assertEqual(s.por_tecla["a"][:2], [1, 1])
+
+    def test_progresso_guarda_e_ordena(self):
+        p = Progresso()
+        p.registrar_teclas({"p": [40, 10, 8.0, 30], "a": [40, 0, 8.0, 40], "ç": [5, 5, 0.0, 0], ",": [30, 3, 6.0, 27]})
+        q = Progresso.de_texto(p.para_texto())
+        self.assertEqual(q.teclas, p.teclas)
+        dif = q.teclas_dificeis()
+        self.assertEqual([d.tecla for d in dif], ["p", ","])  # o ç ainda tem poucas tentativas
+        self.assertAlmostEqual(dif[0].erro, 0.25)
+
+    def test_janela_recente(self):
+        p = Progresso()
+        p.registrar_teclas({"p": [290, 100, 0.0, 0]})
+        p.registrar_teclas({"p": [20, 0, 0.0, 0]})
+        self.assertEqual(p.teclas["p"][:2], [155, 50])
+
+    def test_tecla_lenta(self):
+        p = Progresso()
+        normais = {c: [50, 0, 10.0, 50] for c in "asdfjkl"}  # 200 ms
+        normais["q"] = [50, 0, 25.0, 50]  # 500 ms
+        p.registrar_teclas(normais)
+        dif = p.teclas_dificeis()
+        self.assertEqual([d.tecla for d in dif], ["q"])
+        self.assertTrue(dif[0].lenta)
+
+    def test_reforco_usa_as_teclas(self):
+        for l in (ABNT2, US_INTL, US):
+            for teclas in (("ç", "p"), ("á",), ("7", ","), ("-",), ("z", "x", "q", "w", "y", "b")):
+                t = licoes.reforco(teclas, l, 42)
+                self.assertGreater(len(t), 100)
+                self.assertTrue(all(teclado.digitavel(l, c) for c in t), (l, teclas))
+                alvo = teclado.adaptar(l, "".join(teclas))
+                self.assertTrue(any(c in t for c in alvo))
+        t = licoes.reforco(("p",), ABNT2, 1)
+        self.assertGreater(t.count("p"), 8)
+
+
 class TesteJogos(unittest.TestCase):
     def test_bancos(self):
         for l in teclado.TODOS:

@@ -10,12 +10,12 @@ from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLa
 
 from .. import jogo, licoes, teclado
 from ..licoes import LICOES
-from .componentes import Anel, Barra, Cartao, CartaoClicavel, Fluxo, Numero, rotulo, titulo_pagina
+from .componentes import Anel, Barra, Cartao, CartaoClicavel, ChipTecla, Fluxo, Numero, rotulo, titulo_pagina
 from .atleta import atleta
 from .estilo import Cores, alfa, cadeado, caixa, estrela, estrelas, fonte, mix, pintor
 from .jogo_tela import FRUTAS, TelaJogo
 from .teclado_tela import TecladoTela
-from .treino import DURACOES, TelaTreino
+from .treino import DURACOES, TelaTreino, nome_tecla
 
 
 def rolavel(conteudo):
@@ -131,6 +131,39 @@ class Boas(QWidget):
         p.setBrush(alfa(QColor("white"), 0.16))
         p.drawRoundedRect(QRectF(r.width() * 0.8, r.height() - 26, r.width() * 0.17, 6), 3, 3)
         atleta(p, QPointF(r.width() * 0.885, r.height() - 22), r.height() * 0.8, c.destaque, self.fase * 2.4)
+
+
+def teclas_dificeis(app):
+    """Teclas difíceis do aluno que dá para digitar no layout em uso."""
+    l = app.layout()
+    return [d for d in app.progresso.teclas_dificeis() if teclado.digitavel(l, d.tecla)]
+
+
+def lista_teclas(dificeis):
+    """Chips das teclas difíceis, cada um com o erro (e "lenta", se demora para achar)."""
+    h = QHBoxLayout()
+    h.setSpacing(14)
+    for d in dificeis:
+        col = QVBoxLayout()
+        col.setSpacing(2)
+        col.addWidget(ChipTecla(nome_tecla(d.tecla), tamanho=34), 0, Qt.AlignmentFlag.AlignHCenter)
+        t = f"{d.erro * 100:.0f}% de erro"
+        if d.lenta:
+            t += "\nlenta"
+        legenda = rotulo(t, 9, suave=True, quebra=False)
+        legenda.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        col.addWidget(legenda)
+        h.addLayout(col)
+    h.addStretch(1)
+    return h
+
+
+def botao_treinar(dificeis, acao):
+    b = QPushButton(QIcon.fromTheme("media-playback-start"), "Treinar estas teclas")
+    b.setMinimumHeight(34)
+    teclas = tuple(d.tecla for d in dificeis)
+    b.clicked.connect(lambda: acao(("reforco", teclas)))
+    return b
 
 
 class PaginaInicio(Pagina):
@@ -342,6 +375,17 @@ class PaginaLicoes(Pagina):
         resumo.addWidget(b)
         cab.addLayout(resumo)
         self.corpo.addLayout(cab)
+        dif = teclas_dificeis(self.app)
+        if dif:
+            cart = Cartao(margens=16)
+            cart.lay.setDirection(QVBoxLayout.Direction.LeftToRight)
+            col = QVBoxLayout()
+            col.addWidget(rotulo("Teclas que precisam de atenção", 12, QFont.Weight.DemiBold))
+            col.addWidget(rotulo("Um treino curto com elas ajuda a errar menos nas lições.", suave=True))
+            cart.lay.addLayout(col, 1)
+            cart.lay.addLayout(lista_teclas(dif[:4]))
+            cart.lay.addWidget(botao_treinar(dif, self.abrir_modo), 0, Qt.AlignmentFlag.AlignVCenter)
+            self.corpo.addWidget(cart)
         grupos = []
         for i, li in enumerate(LICOES):
             if not grupos or grupos[-1][0] != li.grupo:
@@ -840,6 +884,58 @@ class MapaEstrelas(QWidget):
 
 
 class PaginaProgresso(Pagina):
+    def __init__(self, app):
+        super().__init__(app)
+        self.treino = TelaTreino(app, self.voltar)
+        self.pilha.addWidget(self.treino)
+
+    def abrir_modo(self, modo):
+        self.pilha.setCurrentWidget(self.treino)
+        self.treino.abrir(modo)
+
+    def voltar(self):
+        self.treino.parar()
+        self.refazer()
+
+    def ao_esconder(self):
+        self.treino.parar()
+
+    def _cartao_teclas(self):
+        pr = self.app.progresso
+        l = self.app.layout()
+        cart = Cartao()
+        cart.lay.addWidget(rotulo("Teclas que precisam de atenção", 13, QFont.Weight.DemiBold))
+        dif = teclas_dificeis(self.app)
+        if not pr.teclas:
+            cart.lay.addWidget(rotulo("Faça algumas lições ou testes: aqui vão aparecer as teclas em que você mais erra, "
+                                      "com exercícios para cada uma.", suave=True))
+            return cart
+        if dif:
+            cart.lay.addWidget(rotulo("As teclas em que você mais erra ou demora para achar, contando só as tentativas "
+                                      "mais recentes. Treine e veja a lista mudar.", suave=True))
+            h = QHBoxLayout()
+            h.addLayout(lista_teclas(dif), 1)
+            h.addWidget(botao_treinar(dif, self.abrir_modo), 0, Qt.AlignmentFlag.AlignVCenter)
+            cart.lay.addLayout(h)
+        else:
+            cart.lay.addWidget(rotulo("Nenhuma tecla está dando trabalho: você erra pouco em todas. Continue assim!", suave=True))
+        # mapa do teclado: erro de cada tecla física (acentos contam na tecla do acento e na da letra)
+        soma = {}
+        for k, (vezes, erros, _, _) in pr.teclas.items():
+            for ps in teclado.passos(l, k):
+                if ps.fileira < 4:
+                    v = soma.setdefault((ps.fileira, ps.coluna), [0, 0])
+                    v[0] += vezes
+                    v[1] += erros
+        # cor a partir de 3% de erro; vermelho forte com 15% ou mais
+        calor = {pos: min(1.0, (e / v - 0.03) / 0.12) for pos, (v, e) in soma.items() if v >= 10 and e / v >= 0.03}
+        mapa = TecladoTela()
+        mapa.definir_calor(l, calor)
+        cart.lay.addWidget(mapa)
+        cart.lay.addWidget(rotulo("Quanto mais vermelha a tecla, mais erros (vermelho forte: 15% ou mais). "
+                                  "Sem cor: menos de 3% de erro ou ainda pouco usada.", suave=True))
+        return cart
+
     def montar(self):
         pr = self.app.progresso
         self.corpo.addLayout(titulo_pagina("Progresso", "Tudo fica guardado só neste computador, para cada usuário."))
@@ -885,6 +981,7 @@ class PaginaProgresso(Pagina):
         cart.lay.addWidget(rotulo("Caminho das lições", 13, QFont.Weight.DemiBold))
         cart.lay.addWidget(MapaEstrelas(self.app))
         self.corpo.addWidget(cart)
+        self.corpo.addWidget(self._cartao_teclas())
         cart = Cartao()
         cart.lay.addWidget(rotulo("Testes de velocidade", 13, QFont.Weight.DemiBold))
         if pr.testes:

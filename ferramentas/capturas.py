@@ -70,6 +70,11 @@ def main():
         for d, ppm, prec in [("10/11/2026", 18, 93), ("14/11/2026", 21, 95), ("18/11/2026", 20, 96), ("22/11/2026", 24, 96),
                              ("27/11/2026", 27, 97), ("01/12/2026", 26, 98), ("05/12/2026", 31, 97)]:
             pr.registrar_teste(Teste(d, ppm, prec), 100)
+        # estatísticas das teclas: algumas difíceis, o "q" lento
+        normais = {c: [120, 2, 26000, 115] for c in "asdfghjklertuoicmvn,."}
+        normais.update({"ç": [80, 15, 30000, 60], "p": [90, 11, 25000, 75], "z": [40, 7, 16000, 30],
+                        "q": [50, 1, 24000, 48], "á": [60, 6, 30000, 50], "b": [70, 4, 15000, 64]})
+        pr.teclas = {k: list(v) for k, v in normais.items()}
         pr.registrar_fase(0, 3)
         pr.registrar_fase(1, 2)
         pr.registrar_fase(0, 3, jogo.FATIAR)
@@ -151,6 +156,27 @@ def main():
         pj.voltar()
         j.ir("progresso")
         foto("11-progresso")
+        pp = j.paginas["progresso"]
+        barra = pp.lista.verticalScrollBar()
+        barra.setValue(barra.maximum())
+        foto("11b-progresso-teclas")
+        dif = tuple(d.tecla for d in pr.teclas_dificeis())
+        j.ir("progresso", ("reforco", dif))
+        tr = pp.treino
+        tr.area.setFocus()
+        texto = "".join(tr.sessao.alvo)
+        t0 = _t.monotonic()
+        tr.sessao.relogio = lambda: t0 + tr.sessao.teclas * 0.4
+        for k, ch in enumerate(texto[:20]):
+            if k == 5:
+                tr._digitar("#")
+            tr._digitar(ch)
+        foto("11c-reforco")
+        tr.sessao.pos = len(texto) - 1
+        tr._digitar(texto[-1])
+        esperar(1300)
+        foto("11d-reforco-resultado")
+        tr.voltar()
         j.ir("config")
         foto("12-configuracoes")
         j.close()
