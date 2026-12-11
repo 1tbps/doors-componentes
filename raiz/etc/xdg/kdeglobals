@@ -2,6 +2,9 @@
 # Cada usuário troca em Configurações do sistema > Aparência > Tema global (Doors Claro ou Doors Escuro).
 [KDE]
 LookAndFeelPackage=org.doors.claro.desktop
+# Temas claro e escuro das Configurações rápidas e do modo automático (dia/noite)
+DefaultLightLookAndFeel=org.doors.claro.desktop
+DefaultDarkLookAndFeel=org.doors.escuro.desktop
 widgetStyle=Breeze
 # duplo clique para abrir arquivos e pastas, como no Windows
 SingleClick=false
