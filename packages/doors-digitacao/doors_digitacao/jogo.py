@@ -479,6 +479,7 @@ class Corrida(_Base):
 
     def __init__(self, fase, l, semente, dificuldade=NORMAL):
         super().__init__(fase, l, semente, dificuldade)
+        sem_fim = fase is None
         if fase is None:
             fase = 0
             self.fase = 0
@@ -518,6 +519,8 @@ class Corrida(_Base):
         self.mostrado = 0.0  # posição desenhada (anda suave atrás de pos)
         self.tropeco = 0.0
         self.passada = 0.0  # fase da animação das pernas
+        # cenário da pista: um por fase (parque, rio, cidade, serra, estrada, estádio); no sem fim, sorteado
+        self.cenario = self.sorteio.ate(len(FASES[CORRIDA])) if sem_fim else fase
 
     def meta(self):
         return None

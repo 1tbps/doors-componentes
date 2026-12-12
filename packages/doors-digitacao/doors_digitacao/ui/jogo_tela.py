@@ -23,6 +23,41 @@ BRANCO = QColor("#f6f7fb")
 # cores das "frutas" do Fatiar
 FRUTAS = ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#4dabf7", "#b197fc", "#f783ac"]
 
+# Cenários da Corrida, um por fase (na ordem de jogo.FASES[CORRIDA]): céu (topo, meio, horizonte),
+# astro, nuvens (opacidade, 0 = sem), cores de grama/pista/faixa, das marcas de distância e do "+N s".
+CENARIOS = (
+    dict(fundo="parque", ceu=("#7cc6ff", "#d7f0ff", "#f2fbff"), astro=("sol", "#fff3b0"), nuvens=0.9,
+         grama="#5aa864", pista="#d9825b", linha="#f6f7fb", rotulo="#2a4d2e", bonus="#1f7a3a"),
+    dict(fundo="rio", ceu=("#58aee8", "#b8e2fb", "#e6f6ff"), astro=("sol", "#fff7c8"), nuvens=0.75,
+         grama="#6fb86a", pista="#c97b55", linha="#f6f7fb", rotulo="#24463a", bonus="#1f7a3a"),
+    dict(fundo="cidade", ceu=("#8fc4ec", "#d6e8f5", "#f1f5f9"), astro=("sol", "#fffbe0"), nuvens=0.55,
+         grama="#a3aab2", pista="#4a4f57", linha="#ffd257", rotulo="#1d2330", bonus="#14532d"),
+    dict(fundo="serra", ceu=("#3f78bd", "#9fc3e6", "#e2edf6"), astro=("sol", "#fffbe8"), nuvens=0.95,
+         grama="#4e8a4a", pista="#a8785a", linha="#f6f7fb", rotulo="#1b301a", bonus="#14532d"),
+    dict(fundo="estrada", ceu=("#3a2a63", "#d95f7a", "#ffc27a"), astro=("poente", "#ffe2a0"), nuvens=0.0,
+         grama="#c99a5b", pista="#3d3a3f", linha="#ffd257", rotulo="#4a2a14", bonus="#7a2d00"),
+    dict(fundo="estadio", ceu=("#070b1a", "#141d45", "#262c66"), astro=("lua", "#fdf3d0"), nuvens=0.0,
+         grama="#2f7d3c", pista="#b4553a", linha="#f6f7fb", rotulo="#e8f1ff", bonus="#a6f4c5"),
+)
+
+
+def _h(k, s=0):
+    """Número pseudoaleatório estável em [0, 1) para o k-ésimo elemento de um cenário."""
+    v = math.sin(k * 12.9898 + s * 78.233) * 43758.5453
+    return v - math.floor(v)
+
+
+def _repetir(W, cam, fator, passo, margem=80.0):
+    """(índice estável, x na tela) de elementos a cada `passo` px do mundo, com paralaxe `fator`."""
+    desloc = cam * fator
+    k = math.floor((desloc - margem) / passo)
+    while True:
+        x = k * passo - desloc
+        if x > W + margem:
+            return
+        yield k, x
+        k += 1
+
 
 def coracao(p, centro, tam, cheio):
     cam = QPainterPath()
@@ -367,46 +402,35 @@ class Tela(QWidget):
     # ------------------------------------------------------------------ corrida
     def _corrida(self, p, W, H, j):
         c = Cores(self)
-        g = QLinearGradient(0, 0, 0, H)
-        g.setColorAt(0, QColor("#7cc6ff"))
-        g.setColorAt(0.65, QColor("#d7f0ff"))
-        g.setColorAt(1, QColor("#f2fbff"))
-        p.fillRect(QRectF(0, 0, W, H), g)
+        cen = CENARIOS[getattr(j, "cenario", 0) % len(CENARIOS)]
         chao_y = H * 0.66
+        g = QLinearGradient(0, 0, 0, chao_y)
+        for pos, cor in zip((0.0, 0.65, 1.0), cen["ceu"]):
+            g.setColorAt(pos, QColor(cor))
+        p.fillRect(QRectF(0, 0, W, H), g)
         # a câmera segue o atleta: o mundo inteiro tem 4 telas de largura
         mundo = W * 4
         cam = j.mostrado * (mundo - W * 0.7)
         p.setPen(Qt.PenStyle.NoPen)
-        # sol
-        p.setBrush(alfa(QColor("#fff3b0"), 0.9))
-        p.drawEllipse(QPointF(W * 0.82, H * 0.3), 34, 34)
+        self._astro(p, W, H, chao_y, cen["astro"], j)
         # nuvens (bem devagar)
-        p.setBrush(alfa(BRANCO, 0.9))
-        for k in range(6):
-            nx = ((k * 331 - cam * 0.1) % (W + 240)) - 120
-            ny = H * (0.2 + 0.06 * (k % 3))
-            for dx, dy, r in ((0, 0, 22), (22, -10, 26), (48, 0, 20)):
-                p.drawEllipse(QPointF(nx + dx, ny + dy), r, r * 0.8)
-        # morros ao fundo e árvores
-        for cor, fator, alt, fase in (("#a8d8a0", 0.25, 0.22, 0.0), ("#7cc57a", 0.5, 0.14, 2.0)):
-            cam_ = QPainterPath()
-            cam_.moveTo(0, chao_y)
-            for i in range(0, 61):
-                x = W * i / 60
-                wx = (x + cam * fator) / W
-                y = chao_y - H * alt * (0.55 + 0.45 * math.sin(wx * 5 + fase) * math.cos(wx * 2.3))
-                cam_.lineTo(x, y)
-            cam_.lineTo(W, chao_y)
-            cam_.closeSubpath()
-            p.setBrush(QColor(cor))
-            p.drawPath(cam_)
+        if cen["nuvens"]:
+            p.setBrush(alfa(BRANCO, cen["nuvens"]))
+            for k in range(6):
+                nx = ((k * 331 - cam * 0.1) % (W + 240)) - 120
+                ny = H * (0.2 + 0.06 * (k % 3))
+                for dx, dy, r in ((0, 0, 22), (22, -10, 26), (48, 0, 20)):
+                    p.drawEllipse(QPointF(nx + dx, ny + dy), r, r * 0.8)
+        # o fundo de cada cenário (camadas com paralaxe)
+        getattr(self, "_fundo_" + cen["fundo"])(p, W, H, chao_y, cam, j)
         # pista
-        p.setBrush(QColor("#5aa864"))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(cen["grama"]))
         p.drawRect(QRectF(0, chao_y, W, H - chao_y))
-        p.setBrush(QColor("#d9825b"))
+        p.setBrush(QColor(cen["pista"]))
         pista = QRectF(0, chao_y + 8, W, 46)
         p.drawRect(pista)
-        p.setPen(QPen(alfa(BRANCO, 0.8), 2, Qt.PenStyle.DashLine))
+        p.setPen(QPen(alfa(QColor(cen["linha"]), 0.85), 2, Qt.PenStyle.DashLine))
         p.drawLine(QPointF(0, pista.center().y()), QPointF(W, pista.center().y()))
         p.setPen(Qt.PenStyle.NoPen)
         x_de = lambda frac: W * 0.26 + frac * (mundo - W * 0.7) - cam  # noqa: E731
@@ -417,7 +441,7 @@ class Tela(QWidget):
             if -20 < mx < W + 20:
                 p.setBrush(alfa(BRANCO, 0.9))
                 p.drawRect(QRectF(mx - 1.5, pista.top(), 3, pista.height()))
-                p.setPen(alfa(QColor("#2a4d2e"), 0.9))
+                p.setPen(alfa(QColor(cen["rotulo"]), 0.9))
                 p.drawText(QRectF(mx - 20, pista.bottom() + 4, 40, 14), Qt.AlignmentFlag.AlignCenter, f"{k * 10}%")
                 p.setPen(Qt.PenStyle.NoPen)
         # brindes de tempo no caminho
@@ -457,10 +481,246 @@ class Tela(QWidget):
                 p.drawEllipse(QPointF(px - 20 - a * 40, pista.center().y() + 10 - a * 8), 4 + a * 8, 3 + a * 5)
         for fl in j.flutuantes:
             p.setFont(fonte(18, QFont.Weight.Black))
-            p.setPen(alfa(QColor("#1f7a3a"), max(0.0, fl.vida)))
+            p.setPen(alfa(QColor(cen["bonus"]), max(0.0, fl.vida)))
             p.drawText(QPointF(px - 10, chao_y - 120 - (1 - fl.vida) * 40), fl.texto)
         self._hud_corrida(p, W, H, j, c)
         self._faixa_texto(p, W, H, j, c, H * 0.66 + 70)
+
+    # ------------------------------------------------------------------ cenários da corrida
+    def _astro(self, p, W, H, chao_y, astro, j):
+        tipo, cor = astro
+        cor = QColor(cor)
+        if tipo == "sol":
+            p.setBrush(alfa(cor, 0.9))
+            p.drawEllipse(QPointF(W * 0.82, H * 0.3), 34, 34)
+        elif tipo == "poente":  # sol grande e baixo, atrás das mesas
+            centro, r = QPointF(W * 0.72, chao_y - H * 0.1), H * 0.5
+            halo = QRadialGradient(centro, r)
+            halo.setColorAt(0, alfa(cor, 0.75))
+            halo.setColorAt(0.3, alfa(cor, 0.25))
+            halo.setColorAt(1, alfa(cor, 0.0))
+            p.setBrush(halo)
+            p.drawEllipse(centro, r, r)
+            p.setBrush(cor)
+            p.drawEllipse(centro, 48, 48)
+        else:  # lua e estrelas
+            for k in range(60):
+                brilho = 0.3 + 0.4 * (0.5 + 0.5 * math.sin(j.tempo * (1 + k % 4) + k))
+                p.setBrush(alfa(BRANCO, brilho))
+                r = 1.5 if k % 6 == 0 else 0.9
+                p.drawEllipse(QPointF(_h(k, 1) * W, _h(k, 2) * chao_y * 0.55), r, r)
+            p.setBrush(alfa(cor, 0.25))
+            p.drawEllipse(QPointF(W * 0.16, H * 0.17), 40, 40)
+            p.setBrush(cor)
+            p.drawEllipse(QPointF(W * 0.16, H * 0.17), 20, 20)
+
+    @staticmethod
+    def _morros(p, W, H, base, cam, cor, fator, alt, fase, freq=5.0):
+        path = QPainterPath()
+        path.moveTo(0, base)
+        for i in range(0, 61):
+            x = W * i / 60
+            wx = (x + cam * fator) / W
+            path.lineTo(x, base - H * alt * (0.55 + 0.45 * math.sin(wx * freq + fase) * math.cos(wx * 2.3)))
+        path.lineTo(W, base)
+        path.closeSubpath()
+        p.setBrush(QColor(cor))
+        p.drawPath(path)
+
+    @staticmethod
+    def _montanhas(p, W, H, base, cam, cor, fator, alt, semente, neve=None):
+        passo = W * 0.3
+        for k, x in _repetir(W, cam, fator, passo, passo):
+            h = H * alt * (0.55 + 0.45 * _h(k, semente))
+            meia = passo * (0.6 + 0.35 * _h(k, semente + 1))
+            topo = QPointF(x + passo * (0.3 + 0.4 * _h(k, semente + 2)), base - h)
+            esq, dir_ = QPointF(topo.x() - meia, base), QPointF(topo.x() + meia, base)
+            p.setBrush(QColor(cor))
+            p.drawPolygon([topo, dir_, esq])
+            if neve:
+                f = 0.28
+                a = topo + (esq - topo) * f
+                b = topo + (dir_ - topo) * f
+                p.setBrush(QColor(neve))
+                p.drawPolygon([topo, b, QPointF((topo.x() + b.x()) / 2, b.y() - h * 0.05), QPointF(topo.x(), a.y() + h * 0.02),
+                               QPointF((topo.x() + a.x()) / 2, a.y() - h * 0.06), a])
+
+    @staticmethod
+    def _arvore(p, x, base, tam, copa, tronco="#7a5236"):
+        p.setBrush(QColor(tronco))
+        p.drawRect(QRectF(x - tam * 0.06, base - tam * 0.45, tam * 0.12, tam * 0.45))
+        p.setBrush(QColor(copa))
+        p.drawEllipse(QPointF(x, base - tam * 0.62), tam * 0.3, tam * 0.3)
+        p.drawEllipse(QPointF(x - tam * 0.18, base - tam * 0.48), tam * 0.2, tam * 0.2)
+        p.drawEllipse(QPointF(x + tam * 0.18, base - tam * 0.5), tam * 0.22, tam * 0.22)
+
+    @staticmethod
+    def _pinheiro(p, x, base, tam, cor):
+        p.setBrush(QColor("#4a3626"))
+        p.drawRect(QRectF(x - tam * 0.04, base - tam * 0.15, tam * 0.08, tam * 0.15))
+        p.setBrush(QColor(cor))
+        for i in range(3):
+            y = base - tam * (0.12 + i * 0.26)
+            larg = tam * (0.34 - i * 0.08)
+            p.drawPolygon([QPointF(x - larg, y), QPointF(x + larg, y), QPointF(x, y - tam * 0.42)])
+
+    def _fundo_parque(self, p, W, H, chao_y, cam, j):
+        self._morros(p, W, H, chao_y, cam, "#a8d8a0", 0.25, 0.22, 0.0)
+        self._morros(p, W, H, chao_y, cam, "#7cc57a", 0.5, 0.14, 2.0)
+        for k, x in _repetir(W, cam, 0.8, W * 0.11, 60):
+            if _h(k, 3) < 0.35:
+                continue
+            tam = H * (0.13 + 0.07 * _h(k, 4))
+            self._arvore(p, x + _h(k, 5) * W * 0.05, chao_y + 2, tam, ("#3f9a4f", "#4fae5a", "#2f8a45")[k % 3])
+
+    def _fundo_rio(self, p, W, H, chao_y, cam, j):
+        margem = chao_y - H * 0.11
+        self._morros(p, W, H, margem, cam, "#9fd0b8", 0.15, 0.16, 1.0, 3.5)
+        # mata da outra margem
+        for k, x in _repetir(W, cam, 0.3, W * 0.05, 40):
+            self._arvore(p, x, margem + 2, H * (0.06 + 0.04 * _h(k, 7)), ("#4f9d6a", "#5fae76")[k % 2], "#5c4632")
+        # a água, com reflexos que brilham
+        g = QLinearGradient(0, margem, 0, chao_y)
+        g.setColorAt(0, QColor("#3d8fd0"))
+        g.setColorAt(1, QColor("#68b8ec"))
+        p.setBrush(g)
+        p.drawRect(QRectF(0, margem, W, chao_y - margem))
+        for k, x in _repetir(W, cam, 0.6, 46, 40):
+            y = margem + 6 + _h(k, 8) * (chao_y - margem - 20)
+            a = 0.25 + 0.5 * (0.5 + 0.5 * math.sin(j.tempo * 2.5 + k))
+            p.setBrush(alfa(BRANCO, a))
+            p.drawRoundedRect(QRectF(x, y, 10 + _h(k, 9) * 14, 2), 1, 1)
+        # barquinhos a vela
+        for k, x in _repetir(W, cam, 0.45, W * 0.7, 120):
+            if _h(k, 10) < 0.3:
+                continue
+            y = margem + (chao_y - margem) * 0.45 + math.sin(j.tempo * 1.6 + k) * 2
+            p.setBrush(QColor("#7a3e2a"))
+            p.drawPolygon([QPointF(x - 26, y), QPointF(x + 26, y), QPointF(x + 18, y + 9), QPointF(x - 18, y + 9)])
+            p.setBrush(QColor(FRUTAS[k % len(FRUTAS)]))
+            p.drawPolygon([QPointF(x - 2, y - 2), QPointF(x - 2, y - 46), QPointF(x - 26, y - 2)])
+            p.setBrush(BRANCO)
+            p.drawPolygon([QPointF(x + 2, y - 2), QPointF(x + 2, y - 40), QPointF(x + 22, y - 2)])
+        # mureta da orla
+        p.setBrush(QColor("#d8d2c4"))
+        p.drawRect(QRectF(0, chao_y - 16, W, 4))
+        for k, x in _repetir(W, cam, 1.0, 36, 20):
+            p.drawRect(QRectF(x, chao_y - 16, 4, 16))
+
+    def _fundo_cidade(self, p, W, H, chao_y, cam, j):
+        # prédios distantes (silhueta)
+        p.setBrush(QColor("#b9c8d8"))
+        for k, x in _repetir(W, cam, 0.15, 70, 80):
+            alt = H * (0.18 + 0.25 * _h(k, 11))
+            p.drawRect(QRectF(x, chao_y - alt, 64, alt))
+        # prédios da frente, com janelas
+        cores = ("#e07a5f", "#3d5a80", "#f2cc8f", "#81b29a", "#6d6875", "#98c1d9")
+        for k, x in _repetir(W, cam, 0.5, 120, 140):
+            larg = 84 + _h(k, 12) * 30
+            alt = H * (0.2 + 0.3 * _h(k, 13))
+            r = QRectF(x, chao_y - alt, larg, alt)
+            p.setBrush(QColor(cores[k % len(cores)]))
+            p.drawRect(r)
+            p.setBrush(alfa(QColor("#1d2330"), 0.25))
+            p.drawRect(QRectF(r.left(), r.top(), larg, 5))
+            p.setBrush(alfa(QColor("#e9f5ff"), 0.85))
+            for jx in range(int((larg - 12) // 18)):
+                for jy in range(int((alt - 30) // 22)):
+                    p.drawRect(QRectF(r.left() + 10 + jx * 18, r.top() + 14 + jy * 22, 9, 12))
+        # calçada e postes
+        p.setBrush(QColor("#c4c9ce"))
+        p.drawRect(QRectF(0, chao_y - 6, W, 6))
+        for k, x in _repetir(W, cam, 1.0, 220, 40):
+            p.setBrush(QColor("#3b4048"))
+            p.drawRect(QRectF(x, chao_y - H * 0.2, 4, H * 0.2))
+            p.drawRect(QRectF(x, chao_y - H * 0.2, 22, 4))
+            p.setBrush(QColor("#fff1b8"))
+            p.drawEllipse(QPointF(x + 22, chao_y - H * 0.2 + 6), 5, 4)
+
+    def _fundo_serra(self, p, W, H, chao_y, cam, j):
+        self._montanhas(p, W, H, chao_y, cam, "#8aa7c9", 0.12, 0.5, 20, neve="#f4f8fc")
+        self._montanhas(p, W, H, chao_y, cam, "#5d7f9e", 0.25, 0.34, 30)
+        self._morros(p, W, H, chao_y, cam, "#5f9a5a", 0.45, 0.12, 0.7)
+        for k, x in _repetir(W, cam, 0.75, 34, 40):
+            if _h(k, 14) < 0.25:
+                continue
+            self._pinheiro(p, x, chao_y + 2, H * (0.1 + 0.1 * _h(k, 15)), ("#2f5d3a", "#3a6e45", "#264d30")[k % 3])
+
+    def _fundo_estrada(self, p, W, H, chao_y, cam, j):
+        # mesas (morros de topo chato) contra o poente
+        for k, x in _repetir(W, cam, 0.15, W * 0.35, W * 0.4):
+            if _h(k, 16) < 0.3:
+                continue
+            alt = H * (0.12 + 0.14 * _h(k, 17))
+            larg = W * (0.12 + 0.12 * _h(k, 18))
+            p.setBrush(QColor("#7d3f56"))
+            p.drawPolygon([QPointF(x, chao_y), QPointF(x + larg * 0.2, chao_y - alt), QPointF(x + larg * 0.8, chao_y - alt),
+                           QPointF(x + larg, chao_y)])
+        self._morros(p, W, H, chao_y, cam, "#b5704a", 0.35, 0.06, 0.4, 3.0)
+        # cactos
+        p.setBrush(QColor("#4f7a3c"))
+        for k, x in _repetir(W, cam, 0.7, W * 0.16, 40):
+            if _h(k, 19) < 0.4:
+                continue
+            t = H * (0.07 + 0.06 * _h(k, 20))
+            p.drawRoundedRect(QRectF(x - t * 0.09, chao_y - t, t * 0.18, t), t * 0.09, t * 0.09)
+            p.drawRoundedRect(QRectF(x - t * 0.4, chao_y - t * 0.7, t * 0.14, t * 0.35), t * 0.07, t * 0.07)
+            p.drawRect(QRectF(x - t * 0.4, chao_y - t * 0.42, t * 0.35, t * 0.1))
+            p.drawRoundedRect(QRectF(x + t * 0.26, chao_y - t * 0.8, t * 0.14, t * 0.4), t * 0.07, t * 0.07)
+            p.drawRect(QRectF(x + t * 0.05, chao_y - t * 0.5, t * 0.35, t * 0.1))
+        # postes com fios
+        passo, alt = 260.0, H * 0.26
+        postes = list(_repetir(W, cam, 1.0, passo, passo))
+        p.setPen(QPen(QColor("#2a1d24"), 1.4))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        for (_, x0), (_, x1) in zip(postes, postes[1:]):
+            fio = QPainterPath(QPointF(x0, chao_y - alt + 6))
+            fio.quadTo(QPointF((x0 + x1) / 2, chao_y - alt + 34), QPointF(x1, chao_y - alt + 6))
+            p.drawPath(fio)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor("#3a2630"))
+        for _, x in postes:
+            p.drawRect(QRectF(x - 2.5, chao_y - alt, 5, alt))
+            p.drawRect(QRectF(x - 14, chao_y - alt + 4, 28, 4))
+
+    def _fundo_estadio(self, p, W, H, chao_y, cam, j):
+        topo = chao_y - H * 0.3
+        # torres de luz
+        for k, x in _repetir(W, cam, 0.3, W * 0.55, 120):
+            luz = QPointF(x, topo - H * 0.12)
+            halo = QRadialGradient(luz, H * 0.22)
+            halo.setColorAt(0, alfa(QColor("#fff8dc"), 0.45))
+            halo.setColorAt(1, alfa(QColor("#fff8dc"), 0.0))
+            p.setBrush(halo)
+            p.drawEllipse(luz, H * 0.22, H * 0.22)
+            p.setBrush(QColor("#1a1f38"))
+            p.drawRect(QRectF(x - 3, luz.y(), 6, chao_y - luz.y()))
+            p.setBrush(QColor("#fffbe8"))
+            p.drawRoundedRect(QRectF(x - 22, luz.y() - 12, 44, 16), 3, 3)
+        # arquibancada com a torcida (que pula)
+        p.setBrush(QColor("#1b2140"))
+        p.drawRect(QRectF(0, topo, W, chao_y - topo))
+        filas = 7
+        alt_fila = (chao_y - 22 - topo) / filas
+        torcida = [[] for _ in FRUTAS]  # agrupada por cor: um drawRects por cor
+        p.setBrush(alfa(QColor("#2b3463"), 0.9))
+        for f in range(filas):
+            y = topo + 6 + f * alt_fila
+            p.drawRect(QRectF(0, y + alt_fila - 3, W, 3))
+            for k, x in _repetir(W, cam, 0.3, 11, 12):
+                hk = _h(k, 30 + f)
+                if hk < 0.18:
+                    continue
+                pulo = max(0.0, math.sin(j.tempo * 6 + hk * 40)) * 3 if hk > 0.7 else 0.0
+                torcida[int(hk * 97) % len(FRUTAS)].append(QRectF(x, y + alt_fila - 12 - pulo, 6, 8))
+        for cor, rets in zip(FRUTAS, torcida):
+            p.setBrush(QColor(cor))
+            p.drawRects(rets)
+        # placas de publicidade na beira da pista
+        c = Cores(self)
+        for k, x in _repetir(W, cam, 1.0, 140, 20):
+            p.setBrush(c.destaque if k % 2 else QColor("#f6f7fb"))
+            p.drawRect(QRectF(x, chao_y - 18, 138, 16))
 
     def _relogio_brinde(self, p, centro, r, perdido, segundos):
         p.save()

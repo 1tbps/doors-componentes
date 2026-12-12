@@ -4,7 +4,7 @@ import datetime
 import math
 import time
 
-from PyQt6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QTimer, QVariantAnimation
+from PyQt6.QtCore import QEasingCurve, QPointF, QRectF, QSizeF, Qt, QTimer, QVariantAnimation
 from PyQt6.QtGui import QFont, QFontMetricsF, QIcon, QPen
 from PyQt6.QtWidgets import (QHBoxLayout, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
                              QWidget)
@@ -121,7 +121,7 @@ class AreaTexto(QWidget):
         if q == Qt.InputMethodQuery.ImEnabled:
             return True
         if q == Qt.InputMethodQuery.ImCursorRectangle:
-            return QRectF(self.cursor, QSize(int(self.cw), int(self.lh))).toRect()
+            return QRectF(self.cursor, QSizeF(self.cw, self.lh)).toRect()
         return super().inputMethodQuery(q)
 
     def focusInEvent(self, e):
