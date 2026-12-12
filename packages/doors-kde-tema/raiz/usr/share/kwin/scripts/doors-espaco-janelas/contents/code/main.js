@@ -3,8 +3,12 @@
 // menos um espaço (ESPACO px) em volta. Assim continuam os cantos redondos e a borda colorida,
 // e o painel flutuante não encosta em nenhuma janela e continua flutuando.
 // Maximizar de novo (botão, duplo clique no título, arrastar para cima) volta ao tamanho anterior.
-// Janelas lado a lado (arrastadas para a borda / Meta+setas) também ganham o espaço:
-// nas bordas da tela o espaço inteiro, entre duas janelas metade de cada lado.
+// Janelas lado a lado (arrastadas para a borda / Meta+setas, ou nos blocos do Meta+T) também ganham
+// o espaço: nas bordas da tela o espaço inteiro, entre duas janelas metade de cada lado.
+// Quem faz isso é o próprio KWin: o script põe o espaço ("padding") nos blocos, então o espaço
+// continua quando a pessoa arrasta a divisa entre duas janelas para redimensionar as duas juntas.
+// O script só tira mais um pouco em baixo (ESPACO_BAIXO) das janelas que encostam no fundo, para não
+// entrarem na área do painel flutuante (senão ele deixa de flutuar).
 
 var ESPACO = readConfig("espaco", 12);
 var ESPACO_BAIXO = readConfig("espacoBaixo", 18);   // um pouco mais em baixo, para não encostar no painel flutuante
@@ -47,7 +51,59 @@ function lados(g, area) {
 
 function perto(a, b) { return Math.abs(a - b) <= 2; }
 
-// Lado a lado: o KWin 6.7 não mostra quickTileMode para scripts, então reconhece pelo tamanho
+// ---- Blocos do KWin (lado a lado e Meta+T)
+// Cada tela tem duas árvores de blocos: a do lado a lado (arrastar para a borda) e a do Meta+T.
+// O espaço vai em todos os blocos das duas; blocos novos (divisões) também recebem.
+function raiz(t) { while (t && t.parent) t = t.parent; return t; }
+function comPadding(t) {
+    if (!t) return;
+    if (t.padding !== ESPACO) t.padding = ESPACO;
+    var filhos = t.tiles || [];
+    for (var i = 0; i < filhos.length; i++) comPadding(filhos[i]);
+}
+var raizesLigadas = [];
+function prepararBlocos(t) {
+    var r = raiz(t);
+    if (!r) return;
+    comPadding(r);
+    if (raizesLigadas.indexOf(r) >= 0) return;
+    raizesLigadas.push(r);
+    if (r.childTilesChanged) r.childTilesChanged.connect(function () { comPadding(r); });
+    if (r.layoutModified) r.layoutModified.connect(function () { comPadding(r); });
+}
+function prepararTelas() {
+    if (!workspace.tilingForScreen) return;
+    (workspace.screens || []).forEach(function (tela) {
+        var tm = workspace.tilingForScreen(tela);
+        if (!tm) return;
+        prepararBlocos(tm.rootTile);
+        if (tm.rootTileChanged && raizesLigadas.indexOf(tm) < 0) {
+            raizesLigadas.push(tm);
+            tm.rootTileChanged.connect(function () { prepararBlocos(tm.rootTile); });
+        }
+    });
+}
+
+// Janela num bloco: o lugar certo sai do próprio bloco (não da janela, que no Wayland só muda depois
+// que o app responde): espaço inteiro nas bordas, metade entre janelas, ESPACO_BAIXO no fundo.
+// Normalmente o KWin já deixou assim pelo padding e só falta o extra do fundo.
+function encaixado(g, a) {
+    // posição exata; tamanho igual ou um pouco menor (apps de terminal arredondam para caber as letras)
+    return Math.abs(g.x - a.x) <= 2 && Math.abs(g.y - a.y) <= 2
+        && g.width <= a.width + 2 && g.height <= a.height + 2
+        && a.width - g.width <= TOLERANCIA && a.height - g.height <= TOLERANCIA;
+}
+function ajustarBloco(w, s, area) {
+    var alvo = lados(copia(w.tile.absoluteGeometry), area);
+    if (alvo.width < 120 || alvo.height < 60) return;
+    s.normal = alvo;            // maximizar e voltar devolve a janela para este lugar
+    if (encaixado(copia(w.frameGeometry), alvo)) { s.pendente = null; return; }
+    // Já pediu este tamanho há pouco: espera o app responder (sem ficar em laço)
+    if (s.pendente && igual(s.pendente, alvo, 0) && Date.now() - s.desde < 1500) return;
+    aplicar(w, s, alvo, false);
+}
+
+// Lado a lado sem blocos (KWin sem a API de blocos para scripts): reconhece pelo tamanho
 // (metade ou quarto da área útil, encostado nas bordas).
 function ehLado(w, g, area) {
     if (w.quickTileMode !== undefined && w.quickTileMode !== 0) return true;
@@ -79,6 +135,16 @@ function mudou(w) {
     var area = workspace.clientArea(KWin.MaximizeArea, w);
     log(w.resourceClass + " geo=" + txt(g) + " area=" + txt(area) + " max=" + s.maximizada
         + " lado=" + s.lado + " pendente=" + (s.pendente ? txt(s.pendente) : "-"));
+
+    if (w.tile) {
+        // Num bloco do KWin: o espaço é do KWin (inclusive ao arrastar a divisa entre janelas)
+        prepararBlocos(w.tile);
+        s.pendente = null;
+        s.lado = true;
+        s.maximizada = false;
+        ajustarBloco(w, s, area);
+        return;
+    }
 
     if (s.pendente) {
         if (igual(g, s.pendente, TOLERANCIA)) { s.pendente = null; return; }
@@ -119,6 +185,7 @@ function soltou(w) {
     var s = estado[chave(w)];
     if (!s || ignorar(w)) return;
     var area = workspace.clientArea(KWin.MaximizeArea, w);
+    if (w.tile) { s.pendente = null; ajustarBloco(w, s, area); return; }   // redimensionou dentro do bloco
     if (ehLado(w, copia(w.frameGeometry), area)) return;
     s.pendente = null;
     s.maximizada = false;
@@ -132,11 +199,14 @@ function ligar(w) {
     w.frameGeometryChanged.connect(function () { mudou(w); });
     w.maximizedChanged.connect(function () { mudou(w); });
     if (w.quickTileModeChanged) w.quickTileModeChanged.connect(function () { mudou(w); });
+    if (w.tileChanged) w.tileChanged.connect(function () { if (w.tile) prepararBlocos(w.tile); mudou(w); });
     if (w.interactiveMoveResizeFinished) w.interactiveMoveResizeFinished.connect(function () { soltou(w); });
     mudou(w);
 }
 
 log("carregado, espaco=" + ESPACO);
+prepararTelas();
+if (workspace.screensChanged) workspace.screensChanged.connect(prepararTelas);
 workspace.windowList().forEach(ligar);
 workspace.windowAdded.connect(ligar);
 workspace.windowRemoved.connect(function (w) { delete estado[chave(w)]; });

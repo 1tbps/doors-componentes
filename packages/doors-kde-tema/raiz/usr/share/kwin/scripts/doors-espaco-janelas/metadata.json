@@ -9,7 +9,7 @@
         "Icon": "preferences-system-windows",
         "Authors": [{ "Name": "Doors OS" }],
         "License": "GPL-2.0-or-later",
-        "Version": "1.0",
+        "Version": "1.1",
         "EnabledByDefault": true
     },
     "X-Plasma-API": "javascript",
