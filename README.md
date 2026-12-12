@@ -1,7 +1,7 @@
 # Doors OS: componentes
 
 As peças do Doors OS que não dependem da distribuição de base: servem ao Doors OS base Ubuntu
-(26.04 em diante) e ao Doors OS base Debian que será recriado. Cada distribuição só instala os
+(26.04 em diante) e ao Doors OS base Debian (testing). Cada distribuição só instala os
 pacotes daqui pelo repositório APT único do Doors, o [doors-os-apt](https://github.com/1tbps/doors-os-apt)
 (https://1tbps.github.io/doors-os-apt/), que tem uma pasta por distribuição:
 
