@@ -415,6 +415,25 @@ class TesteJogos(unittest.TestCase):
                 break
         self.assertEqual(p.estado, jogo.PERDEU_E)
 
+    def test_corrida_erro_custa_tempo(self):
+        for d in jogo.DIFICULDADES:
+            p = jogo.Corrida(0, ABNT2, 4, d)
+            _jogar(p)
+            antes = p.restante()
+            self.assertEqual(p.digitar("#"), [jogo.ERRO])
+            self.assertAlmostEqual(antes - p.restante(), 5)
+            self.assertEqual(p.flutuantes[-1].texto, "−5 s")
+        # errar até zerar o relógio perde na hora, sem esperar o relógio andar
+        p = jogo.Corrida(0, ABNT2, 4)
+        _jogar(p)
+        ev = []
+        while jogo.PERDEU not in ev:
+            ev = p.digitar("#")
+        self.assertEqual(ev, [jogo.ERRO, jogo.PERDEU])
+        self.assertEqual(p.estado, jogo.PERDEU_E)
+        self.assertEqual(p.restante(), 0)
+        self.assertEqual(p.digitar(p.texto[0]), [])
+
 
 if __name__ == "__main__":
     unittest.main()

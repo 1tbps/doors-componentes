@@ -24,20 +24,21 @@ BRANCO = QColor("#f6f7fb")
 FRUTAS = ["#ff6b6b", "#ffa94d", "#ffd43b", "#69db7c", "#4dabf7", "#b197fc", "#f783ac"]
 
 # Cenários da Corrida, um por fase (na ordem de jogo.FASES[CORRIDA]): céu (topo, meio, horizonte),
-# astro, nuvens (opacidade, 0 = sem), cores de grama/pista/faixa, das marcas de distância e do "+N s".
+# astro, nuvens (opacidade, 0 = sem), cores de grama/pista/faixa, das marcas de distância, do "+N s"
+# (brinde) e do "−N s" (multa por erro).
 CENARIOS = (
     dict(fundo="parque", ceu=("#7cc6ff", "#d7f0ff", "#f2fbff"), astro=("sol", "#fff3b0"), nuvens=0.9,
-         grama="#5aa864", pista="#d9825b", linha="#f6f7fb", rotulo="#2a4d2e", bonus="#1f7a3a"),
+         grama="#5aa864", pista="#d9825b", linha="#f6f7fb", rotulo="#2a4d2e", bonus="#1f7a3a", multa="#c92a2a"),
     dict(fundo="rio", ceu=("#58aee8", "#b8e2fb", "#e6f6ff"), astro=("sol", "#fff7c8"), nuvens=0.75,
-         grama="#6fb86a", pista="#c97b55", linha="#f6f7fb", rotulo="#24463a", bonus="#1f7a3a"),
+         grama="#6fb86a", pista="#c97b55", linha="#f6f7fb", rotulo="#24463a", bonus="#1f7a3a", multa="#c92a2a"),
     dict(fundo="cidade", ceu=("#8fc4ec", "#d6e8f5", "#f1f5f9"), astro=("sol", "#fffbe0"), nuvens=0.55,
-         grama="#a3aab2", pista="#4a4f57", linha="#ffd257", rotulo="#1d2330", bonus="#14532d"),
+         grama="#a3aab2", pista="#4a4f57", linha="#ffd257", rotulo="#1d2330", bonus="#14532d", multa="#c92a2a"),
     dict(fundo="serra", ceu=("#3f78bd", "#9fc3e6", "#e2edf6"), astro=("sol", "#fffbe8"), nuvens=0.95,
-         grama="#4e8a4a", pista="#a8785a", linha="#f6f7fb", rotulo="#1b301a", bonus="#14532d"),
+         grama="#4e8a4a", pista="#a8785a", linha="#f6f7fb", rotulo="#1b301a", bonus="#14532d", multa="#c92a2a"),
     dict(fundo="estrada", ceu=("#3a2a63", "#d95f7a", "#ffc27a"), astro=("poente", "#ffe2a0"), nuvens=0.0,
-         grama="#c99a5b", pista="#3d3a3f", linha="#ffd257", rotulo="#4a2a14", bonus="#7a2d00"),
+         grama="#c99a5b", pista="#3d3a3f", linha="#ffd257", rotulo="#4a2a14", bonus="#7a2d00", multa="#a61e1e"),
     dict(fundo="estadio", ceu=("#070b1a", "#141d45", "#262c66"), astro=("lua", "#fdf3d0"), nuvens=0.0,
-         grama="#2f7d3c", pista="#b4553a", linha="#f6f7fb", rotulo="#e8f1ff", bonus="#a6f4c5"),
+         grama="#2f7d3c", pista="#b4553a", linha="#f6f7fb", rotulo="#e8f1ff", bonus="#a6f4c5", multa="#ff8787"),
 )
 
 
@@ -479,10 +480,22 @@ class Tela(QWidget):
                 a = (j.tempo * 4 + k * 0.25) % 1
                 p.setBrush(alfa(QColor("#e9d6c2"), 0.6 * (1 - a)))
                 p.drawEllipse(QPointF(px - 20 - a * 40, pista.center().y() + 10 - a * 8), 4 + a * 8, 3 + a * 5)
+        # "+N s" (brinde) e "−N s" (multa) sobem ao lado do atleta, num selo que se lê em qualquer cenário
+        f = fonte(18, QFont.Weight.Black)
+        fm = QFontMetricsF(f)
+        p.setFont(f)
+        noite = cen["fundo"] == "estadio"
         for fl in j.flutuantes:
-            p.setFont(fonte(18, QFont.Weight.Black))
-            p.setPen(alfa(QColor(cen["bonus"]), max(0.0, fl.vida)))
-            p.drawText(QPointF(px - 10, chao_y - 120 - (1 - fl.vida) * 40), fl.texto)
+            multa = fl.texto.startswith("−")  # a multa fica um pouco abaixo, para não cobrir um brinde
+            a = max(0.0, min(1.0, fl.vida))
+            larg = fm.horizontalAdvance(fl.texto)
+            caixa_ = QRectF(px + H * 0.1, chao_y - H * (0.17 if multa else 0.27) - (1 - a) * 40 - fm.height(),
+                            larg + 20, fm.height() + 6)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(alfa(QColor("#0b1020"), 0.92 * a) if noite else alfa(BRANCO, 0.78 * a))
+            p.drawRoundedRect(caixa_, caixa_.height() / 2, caixa_.height() / 2)
+            p.setPen(alfa(QColor(cen["multa" if multa else "bonus"]), a))
+            p.drawText(caixa_, Qt.AlignmentFlag.AlignCenter, fl.texto)
         self._hud_corrida(p, W, H, j, c)
         self._faixa_texto(p, W, H, j, c, H * 0.66 + 70)
 
@@ -968,7 +981,7 @@ class TelaJogo(QWidget):
             return
         ev = self.partida.digitar(ch)
         self._tocar(ev)
-        if jogo.VENCEU in ev:
+        if jogo.VENCEU in ev or jogo.PERDEU in ev:  # na corrida, um erro pode zerar o relógio
             self._terminar()
         self.tela.update()
 

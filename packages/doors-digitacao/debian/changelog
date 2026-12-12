@@ -1,3 +1,16 @@
+doors-digitacao (0.4.0~dev4) stonking; urgency=medium
+
+  * Corrida contra o relógio: cada erro custa 5 segundos do relógio, em
+    qualquer dificuldade ("−5 s" em vermelho ao lado do atleta); se o erro
+    zerar o relógio, a partida acaba na hora.
+  * O "+N s" dos brindes e o "−N s" das multas sobem ao lado do atleta, num
+    selo legível em todos os cenários, em vez de por cima dele.
+  * Texto das lições e da Corrida em Noto Sans Mono (igual em todas as
+    máquinas); antes saía a fonte de largura fixa do sistema, que variava
+    (Hack, se instalada, ou DejaVu Sans Mono).
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Sat, 12 Dec 2026 14:37:18 -0300
+
 doors-digitacao (0.4.0~dev3) stonking; urgency=medium
 
   * Corrige o fechamento do programa ao iniciar qualquer lição: a resposta à

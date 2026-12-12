@@ -74,7 +74,7 @@ DESCRICOES_MODOS = {
     CHUVA: "As palavras caem do céu. Digite cada uma antes que chegue ao chão.",
     FATIAR: "As palavras são lançadas para o alto. Digite para cortá-las antes que caiam de volta.",
     CORRIDA: "O atleta corre enquanto você digita. Chegue à bandeira antes que o relógio zere. "
-             "Palavras-brinde valem segundos extras se você digitar sem errar.",
+             "Palavras-brinde valem segundos extras se você digitar sem errar; cada erro custa segundos.",
 }
 
 # níveis de dificuldade, escolhidos antes de jogar (valem para todas as fases)
@@ -101,6 +101,10 @@ AJUSTES = {
     DIFICIL: Ajuste(1.5, 1.8, 0.7, 1, 1.1),
     MUITO_DIFICIL: Ajuste(1.75, 2.2, 0.6, 2, 1.05),
 }
+
+
+# corrida: segundos perdidos a cada erro (em qualquer dificuldade)
+MULTA_ERRO = 5
 
 
 def ajuste(dificuldade):
@@ -515,6 +519,7 @@ class Corrida(_Base):
         # tempo para chegar: no ritmo da meta, com folga (de 25% no muito fácil a 5% no muito difícil)
         self.limite = len(texto) / (self.meta_ppm * 5 / 60) * self.ajuste.folga
         self.bonus = 0.0  # segundos ganhos nos brindes
+        self.multa = 0.0  # segundos perdidos nos erros
         self.corrido = 0.0  # tempo de corrida (sem a abertura)
         self.mostrado = 0.0  # posição desenhada (anda suave atrás de pos)
         self.tropeco = 0.0
@@ -533,7 +538,7 @@ class Corrida(_Base):
         return min(1.0, self.corrido / (self.limite / self.ajuste.folga))
 
     def restante(self):
-        return max(0.0, self.limite + self.bonus - self.corrido)
+        return max(0.0, self.limite + self.bonus - self.multa - self.corrido)
 
     def brinde_em(self, pos):
         return next((b for b in self.brindes if b[0] <= pos < b[1]), None)
@@ -574,6 +579,13 @@ class Corrida(_Base):
         self.erros += 1
         self.tropeco = 1.0
         self.flash_erro = 1.0
+        # cada erro custa MULTA_ERRO segundos; o relógio pode zerar aqui
+        self.multa += MULTA_ERRO
+        self.flutuantes.append(Flutuante(f"−{MULTA_ERRO} s", self.progresso(), 0.5))
+        if self.restante() <= 0:
+            self.estado = PERDEU_E
+            self.vidas = 0
+            return [ERRO, PERDEU]
         return [ERRO]
 
     def passo(self, dt):
@@ -586,7 +598,7 @@ class Corrida(_Base):
         if not self._abrir(dt):
             return []
         self.corrido += dt
-        if self.corrido >= self.limite + self.bonus:
+        if self.restante() <= 0:
             self.estado = PERDEU_E
             self.vidas = 0
             return [PERDEU]

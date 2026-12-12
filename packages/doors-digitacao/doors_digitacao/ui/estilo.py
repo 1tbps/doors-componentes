@@ -67,8 +67,20 @@ def fonte(tamanho=None, peso=None, base=None):
     return f
 
 
+_MONO = []  # família escolhida (procurada uma vez só: fonte_mono é chamada a cada quadro)
+
+
 def fonte_mono(tamanho):
-    f = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+    """Noto Sans Mono (dependência do pacote: fonts-noto-mono), para o texto ser igual em todas as
+    máquinas e combinar com a Noto Sans; sem ela, a de largura fixa do sistema."""
+    if not _MONO:
+        _MONO.append("Noto Sans Mono" if "Noto Sans Mono" in QFontDatabase.families() else None)
+    if _MONO[0]:
+        f = QFont(_MONO[0])
+        f.setStyleHint(QFont.StyleHint.Monospace)
+        f.setFixedPitch(True)
+    else:
+        f = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
     f.setPointSizeF(tamanho)
     return f
 
