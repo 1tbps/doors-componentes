@@ -1,0 +1,31 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: doors-grub-tema
+Source: https://github.com/1tbps/doors-componentes
+
+Files: *
+Copyright: Doors OS Project
+License: GPL-3+
+Comment: fundo (Túnel subterrâneo antigo), logo e layout são arte original do Doors OS;
+ gerados por arte/gerar-grub.py.
+
+Files: usr/share/grub/themes/doors/icons/*
+Copyright: Adison Cavani e colaboradores do distro-grub-themes
+License: GPL-3
+Comment: https://github.com/AdisonCavani/distro-grub-themes (assets/icons), exceto doors.png.
+
+Files: usr/share/grub/themes/doors/noto-sans-*.pf2
+Copyright: Google LLC (Noto Sans)
+License: OFL-1.1
+
+Files: usr/share/grub/themes/doors/dejavu-sans-mono-16.pf2
+Copyright: Bitstream, Inc.; DejaVu fonts team
+License: Bitstream-Vera
+
+License: GPL-3
+ Veja /usr/share/common-licenses/GPL-3.
+License: GPL-3+
+ Veja /usr/share/common-licenses/GPL-3.
+License: OFL-1.1
+ SIL Open Font License 1.1: https://openfontlicense.org
+License: Bitstream-Vera
+ Veja /usr/share/doc/fonts-dejavu-core/copyright.

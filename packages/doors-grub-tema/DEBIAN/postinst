@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+# refaz o grub.cfg num sistema instalado (na montagem da ISO o GRUB ainda não está no disco)
+if [ "$1" = configure ] && [ ! -e /usr/sbin/policy-rc.d ] && [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then
+  update-grub >/dev/null 2>&1 || true
+fi
+exit 0
