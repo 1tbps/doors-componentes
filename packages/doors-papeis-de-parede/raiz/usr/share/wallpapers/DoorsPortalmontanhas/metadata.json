@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "DoorsPortalmontanhas",
+    "Name": "Doors — Portal nas montanhas",
+    "License": "Doors OS",
+    "Authors": [
+      {
+        "Name": "Doors OS Project"
+      }
+    ]
+  }
+}

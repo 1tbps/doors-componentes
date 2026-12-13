@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "DoorsPortalbosque",
+    "Name": "Doors — Portal no bosque noturno",
+    "License": "Doors OS",
+    "Authors": [
+      {
+        "Name": "Doors OS Project"
+      }
+    ]
+  }
+}
