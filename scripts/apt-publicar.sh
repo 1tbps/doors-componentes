@@ -8,7 +8,8 @@
 # Só usa dpkg-scanpackages, gzip, sha256sum e gpg (sem reprepro/apt-ftparchive).
 #   scripts/apt-publicar.sh <destinos/X.env> <pasta-com-debs> [--da-distribuicao] [--sem-enviar]
 #     --da-distribuicao  põe tudo na pasta da distribuição, mesmo os "all" (é o caso do doors-release)
-# Variáveis: DOORS_APT_CLONE (clone do repositório APT, padrão ~/Projects/doors-os-apt)
+# Variáveis: DOORS_APT_CLONE (clone do repositório APT, padrão <pasta Projetos>/doors-os-apt:
+#                            a do xdg-user-dir PROJECTS, ou ~/Projetos se ela não existir)
 #            DOORS_APT_GIT   (endereço para clonar e enviar; padrão: APT_GIT_HTTPS do destino)
 #            DOORS_CHAVES    (chave de assinatura, padrão ~/.local/share/doors-chaves; NUNCA no git):
 #                            gnupg/, impressao-digital e doors-archive-keyring.asc
@@ -22,7 +23,9 @@ for o in "$@"; do
 done
 DESTINOS=$(cd "$(dirname "$DESTINO")" && pwd)   # todas as distribuições conhecidas (destinos/*.env)
 . "$DESTINO"
-A=${DOORS_APT_CLONE:-$HOME/Projects/doors-os-apt}
+PROJETOS=$(xdg-user-dir PROJECTS 2>/dev/null || true)
+[ -n "$PROJETOS" ] && [ "$PROJETOS" != "$HOME" ] || PROJETOS=$HOME/Projetos
+A=${DOORS_APT_CLONE:-$PROJETOS/doors-os-apt}
 K=${DOORS_CHAVES:-$HOME/.local/share/doors-chaves}
 export GNUPGHOME=$K/gnupg; FPR=$(cat "$K/impressao-digital")
 COMP=main; ARCH=amd64
