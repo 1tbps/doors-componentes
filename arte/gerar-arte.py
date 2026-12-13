@@ -3,7 +3,9 @@
 Roda DENTRO do container de build (PIL + fontes Noto): branding/renderizar.sh
 Uso: python3 -I branding/gerar-arte.py /caminho/do/repo
 
-Ilustrações: branding/fontes/papeis/*.jpg (arte do autor do projeto, 2560x1440) 
+Ilustrações: os próprios papéis de parede do pacote doors-papeis-de-parede
+  (packages/doors-papeis-de-parede/raiz/usr/share/wallpapers/Doors<Nome>/contents/images/2560x1440.jpg),
+  fonte única: um papel novo entra só lá.
 Saídas:
   packages/doors-os/artwork/doors-theme/   tema do desktop-base (papel de parede, bloqueio, login, GRUB)
   packages/doors-os/artwork/backgrounds/   coleção de papéis de parede
@@ -19,27 +21,29 @@ from PIL import Image, ImageOps, ImageDraw, ImageFont, ImageEnhance
 R = sys.argv[1]
 ART = f"{R}/packages/doors-os/artwork"
 TH = f"{ART}/doors-theme"
-PAP = f"{R}/branding/fontes/papeis"
+PAP = f"{R}/packages/doors-papeis-de-parede/raiz/usr/share/wallpapers"
 CAL = f"{R}/config/desktop-common/includes.chroot/etc/calamares/branding/doors"
 FONT = "Noto Sans, DejaVu Sans, sans-serif"
 NOTO = "/usr/share/fonts/truetype/noto"
 AMBER, GOLD = "#ffb84c", "#ffd27a"
 
-# chave: (arquivo relativo a branding/fontes, nome exibido); a ordem é a da coleção
+# chave: (pasta em PAP, nome exibido); a ordem é a da coleção
 AUTOR = "Doors OS Project"
 ILUSTRACOES = {
-    "colina": ("papeis/colina.jpg", "Colina ensolarada"),
-    "bibliotecadia": ("papeis/bibliotecadia.jpg", "Biblioteca mágica (dia)"),
-    "bibliotecanoite": ("papeis/bibliotecanoite.jpg", "Biblioteca mágica (noite)"),
-    "cidadefuturista": ("papeis/cidadefuturista.jpg", "Cidade futurista chuvosa"),
-    "dunas": ("papeis/dunas.jpg", "Dunas do deserto ao pôr do sol"),
-    "aurora": ("papeis/aurora.jpg", "Floresta nevada com aurora boreal"),
-    "oceano": ("papeis/oceano.jpg", "Fundo do oceano"),
-    "greenline": ("papeis/greenline.jpg", "Green Line"),
-    "ilhaflutuante": ("papeis/ilhaflutuante.jpg", "Ilha flutuante no espaço sideral"),
-    "portaencantada": ("papeis/portaencantada.jpg", "Portal na floresta"),
-    "portalinferno": ("papeis/portalinferno.jpg", "Portal no Inferno"),
-    "tunel": ("papeis/tunel.jpg", "Túnel subterrâneo antigo"),
+    "colina": ("DoorsColina", "Colina ensolarada"),
+    "bibliotecadia": ("DoorsBibliotecadia", "Biblioteca mágica (dia)"),
+    "bibliotecanoite": ("DoorsBibliotecanoite", "Biblioteca mágica (noite)"),
+    "cidadefuturista": ("DoorsCidadefuturista", "Cidade futurista chuvosa"),
+    "cidadegotica": ("DoorsCidadegotica", "Cidade gótica na névoa"),
+    "dunas": ("DoorsDunas", "Dunas do deserto ao pôr do sol"),
+    "aurora": ("DoorsAurora", "Floresta nevada com aurora boreal"),
+    "oceano": ("DoorsOceano", "Fundo do oceano"),
+    "orla": ("DoorsOrla", "Orla tropical ao entardecer"),
+    "greenline": ("DoorsGreenline", "Green Line"),
+    "ilhaflutuante": ("DoorsIlhaflutuante", "Ilha flutuante no espaço sideral"),
+    "portaencantada": ("DoorsPortaencantada", "Portal na floresta"),
+    "portalinferno": ("DoorsPortalinferno", "Portal no Inferno"),
+    "tunel": ("DoorsTunel", "Túnel subterrâneo antigo"),
 }
 PADRAO = "colina"
 
@@ -51,7 +55,7 @@ def put(path, data, mode="w"):
 
 
 def foto(key, w, h):
-    im = Image.open(f"{R}/branding/fontes/{ILUSTRACOES[key][0]}").convert("RGB")
+    im = Image.open(f"{PAP}/{ILUSTRACOES[key][0]}/contents/images/2560x1440.jpg").convert("RGB")
     return ImageOps.fit(im, (w, h), Image.LANCZOS, centering=(0.5, 0.5))
 
 

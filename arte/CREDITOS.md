@@ -9,9 +9,11 @@ instalador do Doors OS. Todas são arte original do projeto.
 | Biblioteca mágica (dia) | Doors OS Project |
 | Biblioteca mágica (noite) | Doors OS Project |
 | Cidade futurista chuvosa | Doors OS Project |
+| Cidade gótica na névoa | Doors OS Project |
 | Dunas do deserto ao pôr do sol | Doors OS Project |
 | Floresta nevada com aurora boreal | Doors OS Project |
 | Fundo do oceano | Doors OS Project |
+| Orla tropical ao entardecer | Doors OS Project |
 | Green Line | Doors OS Project |
 | Ilha flutuante no espaço sideral | Doors OS Project |
 | Portal na floresta | Doors OS Project |
