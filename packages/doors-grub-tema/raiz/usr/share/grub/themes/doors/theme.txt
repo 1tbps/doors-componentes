@@ -1,0 +1,40 @@
+# Doors OS: tema do GRUB (gerado por arte/gerar-grub.py; não edite à mão)
+# Fundo: Túnel subterrâneo antigo (Doors OS Project). Ícones: distro-grub-themes (GPL-3.0).
+title-text: ""
+desktop-image: "background.jpg"
+desktop-color: "#0b0f16"
+terminal-font: "DejaVu Sans Mono Regular 16"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ boot_menu {
+  left = 10%
+  top = 35%+4
+  width = 42%+10
+  height = 39%+5
+  item_font = "Noto Sans Regular 24"
+  item_color = "#d5dde6"
+  selected_item_color = "#ffffff"
+  icon_width = 34
+  icon_height = 34
+  item_icon_space = 22
+  item_height = 54
+  item_padding = 12
+  item_spacing = 8
+  selected_item_pixmap_style = "select_*.png"
+  scrollbar = false
+}
+
++ label {
+  left = 10%
+  top = 79%+9
+  width = 45%+16
+  align = "left"
+  id = "__timeout__"
+  text = "Iniciando em %d s"
+  color = "#ffd27a"
+  font = "Noto Sans Regular 22"
+}
