@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq dpkg-dev git
       - run: scripts/empacotar.sh "$RUNNER_TEMP/debs" && ls -lh "$RUNNER_TEMP/debs"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with: { name: debs-all, path: "${{ runner.temp }}/debs/*.deb", retention-days: 7 }
 
   kwin:
@@ -35,7 +35,7 @@ jobs:
       matrix:
         destino: [ubuntu-26.10, debian-forky]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Compilar no container da distribuição
         run: |
           . destinos/${{ matrix.destino }}.env
@@ -43,7 +43,7 @@ jobs:
           docker run --rm -v "$PWD:/c" -w /c "$IMAGEM" bash scripts/compilar-kwin.sh destinos/${{ matrix.destino }}.env /c/saida \
             || echo "::warning::algum doors-kwin-* não compilou para ${{ matrix.destino }} (ver o log)"
           ls -lh saida
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with: { name: "debs-kwin-${{ matrix.destino }}", path: saida/*.deb, retention-days: 7, if-no-files-found: warn }
 
   publicar:
@@ -59,11 +59,11 @@ jobs:
       group: doors-os-apt
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq dpkg-dev gnupg git
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with: { name: debs-all, path: debs }
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         continue-on-error: true
         with: { name: "debs-kwin-${{ matrix.destino }}", path: debs }
 
