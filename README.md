@@ -55,6 +55,10 @@ pacotes de compilação do KWin) e acrescente-o às duas listas "destino" do
 doors-os-apt e precisa ser diferente das outras. O doors-release dela é publicado com
 `apt-publicar.sh <destino> <pasta> --da-distribuicao`.
 
+Distribuição sem KDE (como o Doors Pop, `destinos/pop-26.04.env`, COSMIC): não vai para as listas
+"destino" do workflow, porque não recebe os doors-kwin-*. Ela recebe os pacotes comuns do mesmo
+jeito: a cada publicação, o índice de toda distribuição que já tem algo no doors-os-apt é refeito.
+
 ## Segredos do GitHub (Settings > Secrets and variables > Actions)
 
 - `DOORS_APT_CHAVE`: chave gpg que assina o doors-os-apt (`1771 8F1E 1390 372C C6F3  BFD9 DB8C B1C4 B214 0324`,
