@@ -7,6 +7,6 @@ Priority: optional
 Depends: plymouth, plymouth-label
 Homepage: https://github.com/1tbps/doors-componentes
 Description: tela de inicialização do Doors OS (Plymouth)
- Fundo preto com o logo e o nome do Doors OS no centro e pontos animados enquanto o sistema
+ Fundo preto com a porta do Doors OS, o nome embaixo e uma chave dourada girando enquanto o sistema
  liga; pede a senha do disco quando ele é criptografado. Aparece em
  Configurações do sistema > Tela de inicialização.
