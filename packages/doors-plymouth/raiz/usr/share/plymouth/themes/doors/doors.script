@@ -37,9 +37,9 @@ esp = ponto_img.GetWidth() * 2;
 t = 0; senha = 0;
 fun refresh_callback() {
   t++;
-  # uma passada de brilho (~0,8 s) e uma pausa (~1,6 s), a 50 quadros por segundo
-  fase = t % 120;
-  if (fase < 40) q = Math.Int(fase * QB / 40) + 1; else q = 0;
+  # uma passada de brilho (~1,5 s) e uma pausa (~1,6 s), a 50 quadros por segundo
+  fase = t % 155;
+  if (fase < 75) q = Math.Int(fase * QB / 75) + 1; else q = 0;
   if (q > QB) q = 0;
   nome.SetImage(nomes[q]);
 }
