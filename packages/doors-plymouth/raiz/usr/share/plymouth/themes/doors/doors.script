@@ -1,24 +1,17 @@
 # Tela de inicialização do Doors OS (Plymouth, módulo script).
-# Fundo: papel de parede padrão escurecido; logo + nome; pontos animados; senha (LUKS).
+# Fundo preto liso (como no Pop!_OS); logo + nome no centro; pontos animados; senha (LUKS).
 
 W = Window.GetWidth(); H = Window.GetHeight();
-Window.SetBackgroundTopColor(0.04, 0.08, 0.13);
-Window.SetBackgroundBottomColor(0.04, 0.08, 0.13);
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
 
-# fundo cobrindo a tela inteira (corta o excesso, mantém a proporção)
-fundo_img = Image("fundo.png");
-esc = Math.Max(W / fundo_img.GetWidth(), H / fundo_img.GetHeight());
-fundo_img = fundo_img.Scale(Math.Int(fundo_img.GetWidth() * esc + 1), Math.Int(fundo_img.GetHeight() * esc + 1));
-fundo = Sprite(fundo_img);
-fundo.SetPosition(Math.Int((W - fundo_img.GetWidth()) / 2), Math.Int((H - fundo_img.GetHeight()) / 2), -10);
-
-# logo + "Doors OS" na parte de baixo (a porta do papel de parede fica no centro)
+# logo + "Doors OS" no centro da tela
 marca_img = Image("marca.png");
 lim = W * 0.32;
 if (marca_img.GetWidth() > lim)
   marca_img = marca_img.Scale(Math.Int(lim), Math.Int(marca_img.GetHeight() * lim / marca_img.GetWidth()));
 marca = Sprite(marca_img);
-marca_y = Math.Int(H * 0.76);
+marca_y = Math.Int((H - marca_img.GetHeight()) / 2);
 marca.SetPosition(Math.Int((W - marca_img.GetWidth()) / 2), marca_y, 10);
 
 # 5 pontos que acendem em sequência

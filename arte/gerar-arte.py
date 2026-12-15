@@ -209,7 +209,7 @@ banner("cidadefuturista", "Tudo pronto para usar", "Navegador, escritório, mult
 # ---------------------------------------------------------------- tela de inicialização (Plymouth, tema "doors")
 PLY = f"{ART}/plymouth/doors"
 os.makedirs(PLY, exist_ok=True)   # doors.plymouth e doors.script são fixos (não gerados)
-escurecer(foto(PADRAO, 1920, 1080), 0.35).save(f"{PLY}/fundo.png")
+# fundo preto liso: definido no doors.script (sem papel de parede)
 marca = Image.new("RGBA", (520, 140), (0, 0, 0, 0))
 if os.path.exists(LOGO_PNG):
     lg = Image.open(LOGO_PNG).convert("RGBA").resize((120, 120), Image.LANCZOS)
