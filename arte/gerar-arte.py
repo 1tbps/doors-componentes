@@ -207,7 +207,7 @@ banner("aurora", "Seguro desde o início", "Secure Boot, atualizações assinada
 banner("cidadefuturista", "Tudo pronto para usar", "Navegador, escritório, multimídia e loja de apps", f"{CAL}/slide3.png")
 
 # ---------------------------------------------------------------- tela de inicialização (Plymouth, tema "doors")
-# agora gerada por arte/gerar-plymouth.py (fundo preto, porta, nome e chave girando)
+# agora gerada por arte/gerar-plymouth.py (fundo preto, porta, nome com brilho)
 
 # ---------------------------------------------------------------- instalador: prévia da opção "software de terceiros"
 AMB = f"{R}/config/editions/desktop/includes.chroot/usr/share/doors/ambientes"

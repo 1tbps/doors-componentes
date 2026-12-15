@@ -3,12 +3,11 @@
 
 Uso (na raiz do doors-componentes):  python3 arte/gerar-plymouth.py
   porta.png  a porta do logo (arte/logos/logo-256.png), em cima
-  chave.png  a chave dourada que gira embaixo do nome (desenhada aqui, quadrada,
-             centrada: o doors.script gira a imagem em volta do centro)
-O nome (nome.png, "Doors OS" em Noto Sans Bold) e o ponto.png (bolinhas da senha) são fixos.
+  nome-00..24.png  o nome com o brilho passando (00 = parado), feitos a partir do nome.png
+O nome.png ("Doors OS" em Noto Sans Bold, branco) e o ponto.png (bolinhas da senha) são fixos.
 """
 import os
-from PIL import Image, ImageDraw
+from PIL import Image
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLY = f"{R}/packages/doors-plymouth/raiz/usr/share/plymouth/themes/doors"
@@ -19,26 +18,28 @@ porta = porta.crop(porta.getbbox())
 porta = porta.resize((round(porta.width * 320 / porta.height), 320), Image.LANCZOS)
 porta.save(f"{PLY}/porta.png")
 
-# chave: desenhada 4x maior e reduzida (bordas suaves)
-S = 512; FINAL = 128
-OURO = (255, 210, 122, 255); BORDA = (176, 122, 40, 255)
-def chave(d, cor, g):
-    c = S / 2
-    # argola
-    bx = S * 0.25
-    d.ellipse((bx - S*0.17 - g, c - S*0.17 - g, bx + S*0.17 + g, c + S*0.17 + g), fill=cor)
-    # haste
-    d.rectangle((bx, c - S*0.035 - g, S*0.92 + g, c + S*0.035 + g), fill=cor)
-    # anel da haste, perto da argola
-    d.rectangle((S*0.44 - g, c - S*0.06 - g, S*0.48 + g, c + S*0.06 + g), fill=cor)
-    # dentes
-    d.rectangle((S*0.80 - g, c, S*0.85 + g, c + S*0.15 + g), fill=cor)
-    d.rectangle((S*0.87 - g, c, S*0.92 + g, c + S*0.11 + g), fill=cor)
-im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-chave(d, BORDA, S * 0.012)
-chave(d, OURO, 0)
-bx = S * 0.25   # furo da argola
-d.ellipse((bx - S*0.075, S/2 - S*0.075, bx + S*0.075, S/2 + S*0.075), fill=BORDA)
-d.ellipse((bx - S*0.063, S/2 - S*0.063, bx + S*0.063, S/2 + S*0.063), fill=(0, 0, 0, 0))
-im.resize((FINAL, FINAL), Image.LANCZOS).save(f"{PLY}/chave.png")
+# brilho: quadros do nome com uma faixa de luz inclinada passando da esquerda para a direita.
+# O nome fica um pouco apagado (cinza claro) e a faixa o deixa branco; o doors.script troca
+# os quadros e espera um pouco entre uma passada e outra.
+QUADROS = 24
+BASE = (176, 184, 194); LUZ = (255, 255, 255)
+nome = Image.open(f"{PLY}/nome.png").convert("RGBA")
+alfa = nome.getchannel("A")
+w, h = nome.size
+faixa = 70                      # largura da faixa de luz, em pixels
+inclina = 0.35                  # quanto a faixa deita (x anda isso por pixel de altura)
+for q in range(QUADROS + 1):    # o quadro 0 é o nome parado, sem brilho
+    im = Image.new("RGBA", (w, h))
+    px = im.load(); a = alfa.load()
+    centro = -faixa + (w + 2 * faixa + h * inclina) * (q - 1) / (QUADROS - 1) if q else -10**6
+    for y in range(h):
+        for x in range(w):
+            if not a[x, y]:
+                continue
+            d = abs((x + (h - y) * inclina) - centro) / (faixa / 2)
+            k = max(0.0, 1 - d * d)      # 1 no meio da faixa, some nas bordas
+            cor = tuple(round(BASE[i] + (LUZ[i] - BASE[i]) * k) for i in range(3))
+            px[x, y] = cor + (a[x, y],)
+    im.save(f"{PLY}/nome-{q:02d}.png", optimize=True)
+
 print("ok:", PLY)
