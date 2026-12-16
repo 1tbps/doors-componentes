@@ -207,19 +207,7 @@ banner("aurora", "Seguro desde o início", "Secure Boot, atualizações assinada
 banner("cidadefuturista", "Tudo pronto para usar", "Navegador, escritório, multimídia e loja de apps", f"{CAL}/slide3.png")
 
 # ---------------------------------------------------------------- tela de inicialização (Plymouth, tema "doors")
-PLY = f"{ART}/plymouth/doors"
-os.makedirs(PLY, exist_ok=True)   # doors.plymouth e doors.script são fixos (não gerados)
-escurecer(foto(PADRAO, 1920, 1080), 0.35).save(f"{PLY}/fundo.png")
-marca = Image.new("RGBA", (520, 140), (0, 0, 0, 0))
-if os.path.exists(LOGO_PNG):
-    lg = Image.open(LOGO_PNG).convert("RGBA").resize((120, 120), Image.LANCZOS)
-    marca.paste(lg, (0, 10), lg)
-ImageDraw.Draw(marca).text((140, 30), "Doors OS", font=fonte("Bold", 64), fill=(240, 244, 248, 255))
-marca = marca.crop(marca.getbbox()); marca.save(f"{PLY}/marca.png")
-for nome_, tam in (("ponto", 14),):
-    pt = Image.new("RGBA", (tam * 4, tam * 4), (0, 0, 0, 0))
-    ImageDraw.Draw(pt).ellipse((0, 0, tam * 4 - 1, tam * 4 - 1), fill=(255, 210, 122, 255))
-    pt.resize((tam, tam), Image.LANCZOS).save(f"{PLY}/{nome_}.png")
+# agora gerada por arte/gerar-plymouth.py (fundo preto, porta, nome com brilho)
 
 # ---------------------------------------------------------------- instalador: prévia da opção "software de terceiros"
 AMB = f"{R}/config/editions/desktop/includes.chroot/usr/share/doors/ambientes"

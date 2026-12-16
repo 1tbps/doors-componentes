@@ -1,52 +1,51 @@
 # Tela de inicialização do Doors OS (Plymouth, módulo script).
-# Fundo: papel de parede padrão escurecido; logo + nome; pontos animados; senha (LUKS).
+# Fundo preto liso (como no Pop!_OS); porta em cima, nome embaixo com um brilho passando
+# pelas letras; senha (LUKS).
 
 W = Window.GetWidth(); H = Window.GetHeight();
-Window.SetBackgroundTopColor(0.04, 0.08, 0.13);
-Window.SetBackgroundBottomColor(0.04, 0.08, 0.13);
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
 
-# fundo cobrindo a tela inteira (corta o excesso, mantém a proporção)
-fundo_img = Image("fundo.png");
-esc = Math.Max(W / fundo_img.GetWidth(), H / fundo_img.GetHeight());
-fundo_img = fundo_img.Scale(Math.Int(fundo_img.GetWidth() * esc + 1), Math.Int(fundo_img.GetHeight() * esc + 1));
-fundo = Sprite(fundo_img);
-fundo.SetPosition(Math.Int((W - fundo_img.GetWidth()) / 2), Math.Int((H - fundo_img.GetHeight()) / 2), -10);
+# tamanho de referência: tela de 1080 linhas (telas maiores aumentam, menores diminuem)
+f = H / 1080;
+if (f > 2) f = 2;
+if (f < 0.5) f = 0.5;
+fun reduzir(img, alt) { return img.Scale(Math.Int(img.GetWidth() * alt / img.GetHeight()), Math.Int(alt)); }
 
-# logo + "Doors OS" na parte de baixo (a porta do papel de parede fica no centro)
-marca_img = Image("marca.png");
-lim = W * 0.32;
-if (marca_img.GetWidth() > lim)
-  marca_img = marca_img.Scale(Math.Int(lim), Math.Int(marca_img.GetHeight() * lim / marca_img.GetWidth()));
-marca = Sprite(marca_img);
-marca_y = Math.Int(H * 0.76);
-marca.SetPosition(Math.Int((W - marca_img.GetWidth()) / 2), marca_y, 10);
-
-# 5 pontos que acendem em sequência
-ponto_img = Image("ponto.png");
-N = 5; esp = ponto_img.GetWidth() * 2;
-x0 = Math.Int(W / 2 - (N * esp - ponto_img.GetWidth() + esp) / 2 + esp / 2);
-py = marca_y + marca_img.GetHeight() + Math.Int(H * 0.04);
-for (i = 0; i < N; i++) {
-  pontos[i] = Sprite(ponto_img);
-  pontos[i].SetPosition(x0 + i * esp, py, 10);
-  pontos[i].SetOpacity(0.25);
+porta_img = reduzir(Image("porta.png"), 150 * f);
+# nome: quadro 0 parado, 1..QB com a faixa de luz andando (arte/gerar-plymouth.py)
+QB = 24;
+for (i = 0; i <= QB; i++) {
+  if (i < 10) n = "0" + i; else n = "" + i;
+  nomes[i] = reduzir(Image("nome-" + n + ".png"), 48 * f);
 }
+nome_img = nomes[0];
+
+# porta + nome no centro da tela
+espaco = Math.Int(28 * f);
+bloco = porta_img.GetHeight() + espaco + nome_img.GetHeight();
+porta_y = Math.Int((H - bloco) / 2);
+porta = Sprite(porta_img);
+porta.SetPosition(Math.Int((W - porta_img.GetWidth()) / 2), porta_y, 10);
+nome = Sprite(nome_img);
+nome_y = porta_y + porta_img.GetHeight() + espaco;
+nome.SetPosition(Math.Int((W - nome_img.GetWidth()) / 2), nome_y, 10);
+py = nome_y + nome_img.GetHeight() + Math.Int(48 * f);
+
+ponto_img = Image("ponto.png");   # bolinhas da senha
+esp = ponto_img.GetWidth() * 2;
 t = 0; senha = 0;
 fun refresh_callback() {
   t++;
-  if (global.senha) return;
-  for (i = 0; i < N; i++) {
-    fase = (t / 6 - i) % N;
-    if (fase < 0) fase += N;
-    o = 1 - fase / 2.2;
-    if (o < 0.25) o = 0.25;
-    pontos[i].SetOpacity(o);
-  }
+  # uma passada de brilho (~1,5 s) e uma pausa (~1,6 s), a 50 quadros por segundo
+  fase = t % 155;
+  if (fase < 75) q = Math.Int(fase * QB / 75) + 1; else q = 0;
+  if (q > QB) q = 0;
+  nome.SetImage(nomes[q]);
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 
 # ---- senha (disco criptografado)
-fun mostrar_pontos(v) { for (i = 0; i < N; i++) pontos[i].SetOpacity(v); }
 fun display_normal_callback() {
   global.senha = 0;
   global.pergunta.SetOpacity(0);
@@ -64,7 +63,6 @@ fun display_password_callback(prompt, bullets) {
     global.bolas[i].SetPosition(bx + i * esp, py + 28, 20);
     global.bolas[i].SetOpacity(1);
   }
-  mostrar_pontos(0);
 }
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
@@ -76,5 +74,3 @@ fun message_callback(texto) {
   msg.SetPosition(Math.Int((W - msg.GetImage().GetWidth()) / 2), H - 40, 20);
 }
 Plymouth.SetMessageFunction(message_callback);
-fun quit_callback() { for (i = 0; i < N; i++) pontos[i].SetOpacity(0); }
-Plymouth.SetQuitFunction(quit_callback);
