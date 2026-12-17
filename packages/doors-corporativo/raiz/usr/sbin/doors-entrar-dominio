@@ -26,7 +26,7 @@ DNS_ORIG=/etc/doors/dominio-dns.orig
 TITULO="Entrar no domínio"
 LOG=/var/log/doors-entrar-dominio.log
 
-# ---------- caixas de diálogo (kdialog, como quem chamou) ou terminal ----------
+# ---------- caixas de diálogo (kdialog ou zenity, como quem chamou) ou terminal ----------
 . /usr/lib/doors/dialogos.sh
 
 no_dominio() { grep -qE '^passwd:.*winbind' /etc/nsswitch.conf || grep -qiE '^[[:space:]]*security[[:space:]]*=[[:space:]]*ads' /etc/samba/smb.conf 2>/dev/null; }

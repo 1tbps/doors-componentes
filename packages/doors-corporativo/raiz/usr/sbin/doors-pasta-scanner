@@ -23,7 +23,7 @@ INCLUDE="include = $CONF"
 TITULO="Pasta do scanner"
 LOG=/var/log/doors-pasta-scanner.log
 
-# ---------- caixas de diálogo (kdialog, como quem chamou) ou terminal ----------
+# ---------- caixas de diálogo (kdialog ou zenity, como quem chamou) ou terminal ----------
 . /usr/lib/doors/dialogos.sh
 falha() {
   echo "ERRO: $1" >>"$LOG"
