@@ -1,10 +1,10 @@
 Package: doors-corporativo
-Version: 2026.12.11
+Version: 2026.12.17
 Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: admin
 Priority: optional
-Depends: kdialog, pkexec, dbus-bin, network-manager, winbind, libnss-winbind, libpam-winbind, samba-common-bin, samba, bind9-host, krb5-user, acl, cifs-utils, smbclient, keyutils, systemd-timesyncd
+Depends: kdialog | zenity, pkexec, dbus-bin, network-manager, winbind, libnss-winbind, libpam-winbind, samba-common-bin, samba, bind9-host, krb5-user, acl, cifs-utils, smbclient, keyutils, systemd-timesyncd
 Recommends: network-manager-sstp, sstp-client
 Description: Doors OS: ferramentas para rede de empresa (Active Directory)
  "Entrar no domínio" (winbind, com DNS ajustado sozinho na conexão) e "Pasta do
