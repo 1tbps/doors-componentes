@@ -1,7 +1,8 @@
 #!/bin/sh
 # Doors OS: nome do computador e outras informações, para mostrar no papel de parede
 # (como o BGInfo do Windows). Usado pelo widget do KDE, pela extensão do GNOME e
-# pelo conky no Cinnamon e no XFCE, que chamam este script a cada 10 segundos.
+# pelo conky no COSMIC (/usr/share/doors/etiqueta/conky.conf), que chamam este
+# script a cada 10 segundos.
 #
 # A primeira linha é sempre o nome do computador. As outras vêm, na ordem, do
 # arquivo de configuração (o primeiro que existir):
