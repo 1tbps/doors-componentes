@@ -124,12 +124,50 @@ function aplicar(w, s, r, desmaximizar) {
     if (desmaximizar) w.setMaximize(false, false);
     w.frameGeometry = r;
     ocupado = false;
+    // Apps X11 (Chrome, Electron...) chegam no tamanho na hora, e o aviso disso veio enquanto
+    // "ocupado": sem isto, o pendente ficava esperando um aviso que não vem mais
+    if (igual(copia(w.frameGeometry), r, TOLERANCIA)) s.pendente = null;
+}
+
+// Roda fn daqui a ms milissegundos (os scripts do KWin não têm setTimeout, mas têm QTimer)
+function depois(s, ms, fn) {
+    var t = new QTimer();
+    t.singleShot = true;
+    t.interval = ms;
+    t.timeout.connect(fn);
+    s.timer = t;               // guarda a referência até disparar
+    t.start();
+}
+
+// O KWin maximizou (botão, duplo clique, Meta+cima, arrastar para cima).
+// Só age depois que o KWin termina de maximizar: o aviso chega no meio da operação, e desfazer
+// a maximização ali fazia o KWin marcá-la de novo no fim (no Chrome, o segundo clique deixava
+// a janela maximizada de verdade, sem espaço, em vez de voltar ao tamanho de antes).
+function maximizou(w, s) {
+    if (s.agendado) return;
+    s.agendado = true;
+    depois(s, 60, function () {
+        s.agendado = false;
+        s.timer = null;
+        if (estado[chave(w)] !== s || ignorar(w)) return;
+        var area = workspace.clientArea(KWin.MaximizeArea, w);
+        if (!igual(copia(w.frameGeometry), area, 0)) return;   // já não está mais maximizada
+        s.lado = false;
+        if (s.maximizada && s.normal) {
+            // Já estava "maximizada com espaço": o mesmo botão restaura o tamanho de antes
+            s.maximizada = false;
+            aplicar(w, s, s.normal, true);
+        } else {
+            s.maximizada = true;
+            aplicar(w, s, comEspaco(area), true);
+        }
+    });
 }
 
 function mudou(w) {
     if (ocupado || ignorar(w)) return;
     var k = chave(w);
-    var s = estado[k] || (estado[k] = { normal: null, maximizada: false, lado: false, vezes: 0, pendente: null, espera: 0 });
+    var s = estado[k] || (estado[k] = { normal: null, maximizada: false, lado: false, vezes: 0, pendente: null, espera: 0, agendado: false, timer: null });
     var g = copia(w.frameGeometry);
     if (g.width < 120 || g.height < 60) return;
     var area = workspace.clientArea(KWin.MaximizeArea, w);
@@ -152,19 +190,7 @@ function mudou(w) {
         s.pendente = null;     // o KWin não chegou lá: segue a vida
     }
 
-    if (igual(g, area, 0)) {
-        // O KWin acabou de maximizar (botão, duplo clique, Meta+cima, arrastar para cima)
-        s.lado = false;
-        if (s.maximizada && s.normal) {
-            // Já estava "maximizada com espaço": o mesmo botão restaura o tamanho de antes
-            s.maximizada = false;
-            aplicar(w, s, s.normal, true);
-        } else {
-            s.maximizada = true;
-            aplicar(w, s, comEspaco(area), true);
-        }
-        return;
-    }
+    if (igual(g, area, 0)) { maximizou(w, s); return; }
     if (ehLado(w, g, area)) {
         // Lado a lado: encaixa com espaço. Se o KWin insistir no tamanho do bloco,
         // desiste depois de 3 vezes (sem ficar em laço).
