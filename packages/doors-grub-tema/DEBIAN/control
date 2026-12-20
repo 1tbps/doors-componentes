@@ -1,5 +1,5 @@
 Package: doors-grub-tema
-Version: 2026.12.13
+Version: 2026.12.20
 Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: x11
@@ -7,7 +7,8 @@ Priority: optional
 Depends: grub-common
 Homepage: https://github.com/1tbps/doors-componentes
 Description: tema do menu do GRUB do Doors OS
- O menu de boot com o fundo Túnel subterrâneo antigo, o logo do Doors OS, as
- entradas num painel escuro com a seleção em âmbar e os textos em português.
- Cada sistema do dual boot aparece com o seu ícone (Windows, outras
- distribuições). As distribuições do Doors apontam o GRUB_THEME para ele.
+ O mesmo visual dos temas do Ventoy do Doors: fundo Túnel subterrâneo antigo
+ com uma sombra suave à esquerda, sem painel, seleção em branco translúcido, o
+ logo do Doors OS e os textos em português. Cada sistema do dual boot aparece
+ com o seu ícone na cor da marca (Windows, outras distribuições). Usado no menu
+ do pendrive e, com dual boot, no do sistema instalado.

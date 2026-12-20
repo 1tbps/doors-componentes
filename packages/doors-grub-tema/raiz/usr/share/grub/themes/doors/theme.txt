@@ -1,5 +1,6 @@
 # Doors OS: tema do GRUB (gerado por arte/gerar-grub.py; não edite à mão)
-# Fundo: Túnel subterrâneo antigo (Doors OS Project). Ícones: distro-grub-themes (GPL-3.0).
+# Mesmo visual dos temas do Ventoy do Doors. Fundo: Túnel subterrâneo antigo (Doors OS Project).
+# Ícones: distro-grub-themes (GPL-3.0), tingidos.
 title-text: ""
 desktop-image: "background.jpg"
 desktop-color: "#0b0f16"
@@ -11,30 +12,31 @@ terminal-height: "100%"
 terminal-border: "0"
 
 + boot_menu {
-  left = 10%
-  top = 35%+4
-  width = 42%+10
-  height = 39%+5
-  item_font = "Noto Sans Regular 24"
-  item_color = "#d5dde6"
+  left = 7%+16
+  top = 25%
+  width = 32%+6
+  height = 57%+5
+  item_font = "Noto Sans Regular 20"
+  item_color = "#aeb8c2"
   selected_item_color = "#ffffff"
-  icon_width = 34
-  icon_height = 34
-  item_icon_space = 22
-  item_height = 54
-  item_padding = 12
-  item_spacing = 8
+  icon_width = 26
+  icon_height = 26
+  item_icon_space = 16
+  item_height = 44
+  item_padding = 10
+  item_spacing = 4
+  selected_item_font = "Noto Sans Regular 22"
   selected_item_pixmap_style = "select_*.png"
   scrollbar = false
 }
 
 + label {
-  left = 10%
-  top = 79%+9
-  width = 45%+16
+  left = 8%+7
+  top = 84%+7
+  width = 32%+6
   align = "left"
   id = "__timeout__"
   text = "Iniciando em %d s"
-  color = "#ffd27a"
-  font = "Noto Sans Regular 22"
+  color = "#9aa6b2"
+  font = "Noto Sans Regular 18"
 }
