@@ -6,7 +6,7 @@ ModuleName=two-step
 # Módulo two-step, o mesmo do tema "bgrt" do Ubuntu, Fedora e Zorin: no centro fica o logo que a
 # placa-mãe guarda (tabela BGRT do UEFI), no mesmo lugar em que a BIOS o desenhou, e a tela não
 # pisca; sem ele (VM, PC montado) entra a porta do Doors (bgrt-fallback.png). Embaixo, o nome com o
-# brilho (throbber-*.png). Na verificação do pendrive o nome dá lugar à barra e ao texto.
+# brilho e a porta pequena ao lado (throbber-*.png). Na verificação do pendrive o nome dá lugar à barra e ao texto.
 # Imagens geradas por arte/gerar-plymouth.py.
 [two-step]
 Font=Noto Sans 12

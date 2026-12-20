@@ -7,12 +7,13 @@ Como a tela funciona (doors.plymouth):
   - no centro fica o logo do fabricante que a placa-mãe guarda (tabela BGRT do UEFI: Dell, Lenovo,
     HP...), no mesmo lugar em que a BIOS o desenhou, então a tela não pisca;
   - sem esse logo (VM, PC montado, BIOS antiga) aparece a porta do Doors no lugar (bgrt-fallback.png);
-  - embaixo, o nome "Doors OS" com um brilho passando pelas letras (throbber-0001..0048.png);
+  - embaixo, a porta do Doors ao lado do nome "Doors OS", com um brilho passando pelas letras
+    (throbber-0001..0048.png), como o Zorin põe o logo dele embaixo do da Dell;
   - na verificação do pendrive (Ubuntu) o nome dá lugar à barra de progresso e ao texto.
 
 Arquivos gerados em packages/doors-plymouth/raiz/usr/share/plymouth/themes/doors:
   bgrt-fallback.png  a porta do logo (arte/logos/logo-256.png)
-  throbber-NNNN.png  o nome com o brilho; o Plymouth toca os quadros em 2 s, em volta:
+  throbber-NNNN.png  a porta pequena e o nome com o brilho; o Plymouth toca os quadros em 2 s, em volta:
                      metade com a faixa de luz andando, metade com o nome parado (pausa)
   entry.png, lock.png, bullet.png  campo, cadeado e bolinhas da senha do disco criptografado
 O nome.png ("Doors OS" em Noto Sans Bold, branco) e o ponto.png (bolinha da senha) são fixos.
@@ -60,11 +61,25 @@ def quadro(centro):
     return im
 
 
+# porta pequena à esquerda do nome (o brilho passa só pelas letras)
+PORTA_ALT, VAO = 64, 18
+portinha = porta.resize((round(porta.width * PORTA_ALT / porta.height), PORTA_ALT), Image.LANCZOS)
+LW = portinha.width + VAO + w
+LH = max(PORTA_ALT, h)
+
+
+def com_porta(nome_img):
+    im = Image.new("RGBA", (LW, LH))
+    im.alpha_composite(portinha, (0, (LH - PORTA_ALT) // 2))
+    im.alpha_composite(nome_img, (portinha.width + VAO, (LH - h) // 2))
+    return im
+
+
 n = 1
 for q in range(QUADROS):
     centro = -faixa + (w + 2 * faixa + h * inclina) * q / (QUADROS - 1)
-    quadro(centro).save(f"{PLY}/throbber-{n:04d}.png", optimize=True); n += 1
-parado = quadro(-10**6)
+    com_porta(quadro(centro)).save(f"{PLY}/throbber-{n:04d}.png", optimize=True); n += 1
+parado = com_porta(quadro(-10**6))
 for _ in range(PAUSA):
     parado.save(f"{PLY}/throbber-{n:04d}.png", optimize=True); n += 1
 

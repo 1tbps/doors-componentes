@@ -1,5 +1,5 @@
 Package: doors-plymouth
-Version: 2026.12.20
+Version: 2026.12.20.1
 Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: x11
@@ -9,6 +9,6 @@ Homepage: https://github.com/1tbps/doors-componentes
 Description: tela de inicialização do Doors OS (Plymouth)
  Fundo preto com o logo do fabricante do computador no centro (o mesmo que a BIOS mostra, lido da
  tabela BGRT do UEFI, sem a tela piscar) e o nome Doors OS embaixo, com um brilho passando pelas
- letras. Sem logo do fabricante (máquina virtual, PC montado), aparece a porta do Doors no centro.
+ letras e a porta do Doors ao lado. Sem logo do fabricante (máquina virtual, PC montado), aparece a porta do Doors no centro.
  Mostra a barra de progresso da verificação do pendrive e pede a senha do disco quando ele é
  criptografado. Aparece em Configurações do sistema > Tela de inicialização.
