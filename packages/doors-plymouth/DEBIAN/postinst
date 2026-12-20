@@ -13,6 +13,9 @@ if [ "$1" = configure ]; then
     if [ ! -e /usr/sbin/policy-rc.d ] && [ -x /usr/sbin/update-initramfs ] && ls /boot/initrd.img-* >/dev/null 2>&1; then
       update-initramfs -u -k all >/dev/null 2>&1 || true
     fi
+  elif [ "$(readlink -f /usr/share/plymouth/themes/default.plymouth 2>/dev/null)" = "$T" ]; then
+    # atualização com o tema do Doors em uso: as imagens novas só aparecem depois de refazer o initramfs
+    dpkg-trigger --no-await update-initramfs 2>/dev/null || true
   fi
 fi
 exit 0
