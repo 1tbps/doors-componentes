@@ -12,3 +12,6 @@ dele está guardado num git bundle fora do GitHub.
 de lá (`packages/doors-os/artwork/...`, `config/...`). Servem de referência; para usar aqui,
 precisam ser apontados para `packages/doors-papeis-de-parede`, `packages/doors-plymouth` etc.
 Os papéis de parede prontos já estão em `packages/doors-papeis-de-parede`.
+
+`gerar-ventoy.py` gera os temas do Ventoy do Doors (um por papel de parede); os ícones que faltam
+no distro-grub-themes ficam em `fontes/icones-ventoy/`. Instruções no cabeçalho do script.
