@@ -41,7 +41,7 @@ da ISO) fica no repositório dela, como o [doors-os-ubuntu](https://github.com/1
    próxima ISO já sai com eles.
 
 Os `doors-kwin-*` são compilados de novo a cada publicação no container de cada distribuição, e a
-versão leva a do KWin (`2026.12.11+kwin6.5.3`): quando a distribuição atualizar o Plasma, é só
+versão leva a do KWin com a revisão da distribuição (`2026.12.11+kwin6.7.4-3`): quando a distribuição atualizar o Plasma, é só
 publicar de novo.
 
 **Sem o GitHub** (com a chave no computador): `scripts/empacotar.sh /tmp/debs` e

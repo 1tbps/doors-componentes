@@ -3,7 +3,8 @@
 # Para rodar: aba Actions > Publicar componentes > Run workflow (dá para fazer pelo celular).
 # Só sai o que teve a versão subida (scripts/subir-versao.sh): versão já publicada não muda.
 # Os doors-kwin-* são compilados de novo a cada execução, contra o KWin atual de cada
-# distribuição; a versão deles leva a do KWin, então só são publicados quando o KWin muda.
+# distribuição; a versão deles leva a do KWin (com a revisão da distribuição), então só são publicados
+# quando o KWin muda.
 #
 # Distribuições: as duas listas "destino" abaixo + destinos/<destino>.env.
 # Segredos: DOORS_APT_CHAVE (chave gpg de assinatura do APT, cópia de reserva no Bitwarden) e

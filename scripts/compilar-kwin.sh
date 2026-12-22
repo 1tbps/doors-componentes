@@ -3,7 +3,9 @@
 # Roda dentro do container da distribuição (IMAGEM do destinos/<destino>.env), como root:
 #   scripts/compilar-kwin.sh <destinos/X.env> <pasta-de-saída>
 # Os pacotes dependem da versão exata do kwin-wayland: a cada versão nova do Plasma na
-# distribuição, rode a publicação de novo (a versão do pacote leva a do KWin: 2026.12.11+kwin6.5.3).
+# distribuição, rode a publicação de novo. A versão do pacote leva a do KWin inteira, com a revisão da
+# distribuição (2026.12.11+kwin6.7.4-3): sem a revisão, o pacote recompilado para o 6.7.4-3 teria o
+# mesmo nome do feito para o 6.7.4-2 e o apt-publicar.sh o pularia como "já publicado".
 # Cada um é independente: se um não compilar, o outro segue (aviso no log e saída 1).
 set -uo pipefail; umask 022
 R=$(cd "$(dirname "$0")/.." && pwd); . "${1:?destino}"; OUT=${2:?pasta de saída}; mkdir -p "$OUT"
@@ -11,11 +13,11 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq && apt-get install -y -qq --no-install-recommends kwin-wayland $KWIN_DEPS >/dev/null \
   || { echo "ERRO: as ferramentas de compilação não instalaram"; exit 1; }
 kwin=$(dpkg-query -W -f '${Version}' kwin-wayland)
-kwin_curta=$(echo "$kwin" | sed 's/^[0-9]*://; s/-[^-]*$//')   # 4:6.5.3-0ubuntu1 -> 6.5.3
+kwin_sem_epoca=${kwin#*:}   # 4:6.7.4-2+b1 -> 6.7.4-2+b1
 
 compilar() {  # nome
   local nome=$1 T; T=$(mktemp -d)
-  local VER; VER=$(sed -n 's/^Version: *//p' "$R/packages/$nome/DEBIAN/control")+kwin$kwin_curta
+  local VER; VER=$(sed -n 's/^Version: *//p' "$R/packages/$nome/DEBIAN/control")+kwin$kwin_sem_epoca
   cmake -S "$R/packages/$nome/fonte" -B "$T/b" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF >/dev/null \
     && cmake --build "$T/b" -j"$(nproc)" >/dev/null \
     && DESTDIR="$T/pkg" cmake --install "$T/b" >/dev/null || return 1
