@@ -3,7 +3,7 @@
 Roda DENTRO do container de build (PIL + fontes Noto): branding/renderizar.sh
 Uso: python3 -I branding/gerar-arte.py /caminho/do/repo
 
-Ilustrações: branding/fontes/papeis/*.jpg (arte do autor do projeto, 2560x1440) 
+Ilustrações: branding/fontes/papeis/*.jpg (arte do autor do projeto, 5120x2880) 
 Saídas:
   packages/doors-os/artwork/doors-theme/   tema do desktop-base (papel de parede, bloqueio, login, GRUB)
   packages/doors-os/artwork/backgrounds/   coleção de papéis de parede
@@ -140,12 +140,12 @@ escurecer(foto(PADRAO, 1280, 1024), 0.45).save(f"{TH}/grub/grub-4x3.png")
 links = [f"usr/share/backgrounds/doors/{PADRAO}.jpg usr/share/backgrounds/xfce/xfce-x.svg"]
 xml = ['<?xml version="1.0"?>', '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">', "<wallpapers>"]
 for key, (arq, nome) in ILUSTRACOES.items():
-    jpg(foto(key, 2560, 1440), f"{ART}/backgrounds/doors/{key}.jpg", 86)
+    jpg(foto(key, 5120, 2880), f"{ART}/backgrounds/doors/{key}.jpg", 86)
     kid = "Doors" + key.capitalize()
     put(f"{ART}/wallpapers/{kid}/metadata.json", json.dumps({"KPlugin": {"Id": kid, "Name": f"Doors — {nome}",
         "License": "Doors OS", "Authors": [{"Name": AUTOR}]}},
         ensure_ascii=False, indent=2) + "\n")
-    links.append(f"usr/share/backgrounds/doors/{key}.jpg usr/share/wallpapers/{kid}/contents/images/2560x1440.jpg")
+    links.append(f"usr/share/backgrounds/doors/{key}.jpg usr/share/wallpapers/{kid}/contents/images/5120x2880.jpg")
     xml += ['  <wallpaper deleted="false">', f"    <name>Doors — {nome}</name>",
             f"    <filename>/usr/share/backgrounds/doors/{key}.jpg</filename>", "    <options>zoom</options>", "  </wallpaper>"]
 xml.append("</wallpapers>")

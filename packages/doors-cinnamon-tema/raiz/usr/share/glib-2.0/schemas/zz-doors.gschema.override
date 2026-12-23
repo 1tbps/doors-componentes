@@ -21,12 +21,12 @@ color-scheme='prefer-dark'
 color-scheme='prefer-dark'
 
 [org.cinnamon.desktop.background]
-picture-uri='file:///usr/share/wallpapers/DoorsIlhaflutuante/contents/images/2560x1440.jpg'
+picture-uri='file:///usr/share/wallpapers/DoorsIlhaflutuante/contents/images/5120x2880.jpg'
 primary-color='#0f1b2d'
 secondary-color='#0f1b2d'
 
 [org.gnome.desktop.background]
-picture-uri='file:///usr/share/wallpapers/DoorsIlhaflutuante/contents/images/2560x1440.jpg'
+picture-uri='file:///usr/share/wallpapers/DoorsIlhaflutuante/contents/images/5120x2880.jpg'
 primary-color='#0f1b2d'
 secondary-color='#0f1b2d'
 
@@ -42,6 +42,6 @@ trash-icon-visible=true
 [x.dm.slick-greeter]
 theme-name='Doors-Escuro'
 icon-theme-name='Mint-Y-Blue'
-background='/usr/share/wallpapers/DoorsIlhaflutuante/contents/images/2560x1440.jpg'
+background='/usr/share/wallpapers/DoorsIlhaflutuante/contents/images/5120x2880.jpg'
 background-color='#0f1b2d'
 activate-numlock=true
