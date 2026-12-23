@@ -55,7 +55,7 @@ pacotes de compilação do KWin) e acrescente-o às duas listas "destino" do
 doors-os-apt e precisa ser diferente das outras. O doors-release dela é publicado com
 `apt-publicar.sh <destino> <pasta> --da-distribuicao`.
 
-Distribuição sem KDE (como o Doors Pop, `destinos/pop-26.04.env`, COSMIC): não vai para as listas
+Distribuição sem KDE (como o Doors Pop, `destinos/pop-26.04.env`, COSMIC, e o Doors Mint, `destinos/mint-27.env`, Cinnamon): não vai para as listas
 "destino" do workflow, porque não recebe os doors-kwin-*. Ela recebe os pacotes comuns do mesmo
 jeito: a cada publicação, o índice de toda distribuição que já tem algo no doors-os-apt é refeito.
 
