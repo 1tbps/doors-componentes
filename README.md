@@ -24,6 +24,7 @@ dists/<suíte>/   índice assinado de cada distribuição = comum + a pasta dela
 | `packages/doors-kwin-cantos`, `packages/doors-kwin-botoes` | cantos arredondados e botões redondos (compilados por distribuição) |
 | `packages/doors-icones-extras` | temas de ícones Kora e Colloid (baixados em versão fixa) |
 | `packages/doors-oh-my-bash` | Oh My Bash no terminal dos usuários novos |
+| `packages/doors-teclado` | ª e º no teclado EUA internacional (Alt da direita + 9 e + 0), refeito a cada atualização do xkb-data |
 | `windows/etiqueta-windows` | a mesma etiqueta para Windows 10 e 11 (não é pacote .deb) |
 | `arte/` | fontes da arte: ilustrações originais, logo vetorial, gerador |
 | `destinos/` | uma configuração por distribuição que recebe os pacotes |

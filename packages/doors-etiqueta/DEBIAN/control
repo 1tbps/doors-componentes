@@ -1,5 +1,5 @@
 Package: doors-etiqueta
-Version: 2026.12.17.1
+Version: 2026.12.23
 Architecture: all
 Maintainer: Doors OS Project <noreply@doors-os.invalid>
 Section: admin
@@ -12,5 +12,5 @@ Description: etiqueta do computador no papel de parede (Doors OS)
  Mostra no canto da área de trabalho o nome do computador e o que estiver em
  /etc/doors/info-maquina.conf (Patrimônio, IP, domínio, usuário, número de
  série...), como o BGInfo do Windows. Traz o widget do KDE Plasma, o
- doors-info-maquina (usado também pelo conky no COSMIC) e o
+ doors-info-maquina (usado também pelo conky no COSMIC e no Cinnamon) e o
  "Patrimônio do computador" para gravar o número de patrimônio.

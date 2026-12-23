@@ -34,6 +34,9 @@ secondary-color='#0f1b2d'
 remember-numlock-state=true
 numlock-state=true
 
+[org.cinnamon.desktop.input-sources]
+xkb-options=['terminate:ctrl_alt_bksp', 'grp:alt_shift_toggle']
+
 [org.nemo.desktop]
 computer-icon-visible=true
 home-icon-visible=true
