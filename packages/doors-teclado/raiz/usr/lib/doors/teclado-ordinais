@@ -1,0 +1,32 @@
+#!/bin/sh
+# ª e º no layout EUA internacional com teclas mortas (us intl), como no Mac:
+# Alt da direita + 9 = ª, Alt da direita + 0 = º.
+#
+#   teclado-ordinais por     põe ª e º (no lugar das aspas simples curvas)
+#   teclado-ordinais tirar   volta ao original
+#
+# Muda o arquivo do sistema (e não ~/.xkb ou /etc/xkb) porque o X11, usado pelo Cinnamon e por telas
+# de login, só lê os layouts dali; o Wayland (KDE e COSMIC) lê o mesmo arquivo. Só mexe nas teclas 9
+# e 0 da variante "intl". Vale a partir do próximo login.
+set -e
+A=${XKB_US:-/usr/share/X11/xkb/symbols/us}
+A=$(readlink -f "$A")
+[ -f "$A" ] || { echo "teclado-ordinais: não achei $A" >&2; exit 1; }
+
+trocar() {  # trocar TECLA DE PARA: na variante intl, só na coluna do Alt da direita (a terceira)
+  sed -i -E "/xkb_symbols \"intl\"/,/^};/ s/(<$1>[^,]*,[^,]*,[[:space:]]*)$2([[:space:]]*[],])/\1$3\2/" "$T"
+}
+
+T=$(mktemp "$A.XXXXXX"); trap 'rm -f "$T"' EXIT
+cp -p "$A" "$T"
+case "$1" in
+  por)   trocar AE09 leftsinglequotemark ordfeminine
+         trocar AE10 rightsinglequotemark masculine ;;
+  tirar) trocar AE09 ordfeminine leftsinglequotemark
+         trocar AE10 masculine rightsinglequotemark ;;
+  *)     sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
+if ! cmp -s "$A" "$T"; then mv "$T" "$A"; fi
+if [ "$1" = por ] && ! sed -n '/xkb_symbols "intl"/,/^};/p' "$A" | grep -q ordfeminine; then
+  echo "teclado-ordinais: o layout us intl do xkb-data mudou; ª e º ficaram sem atalho" >&2; exit 1
+fi
