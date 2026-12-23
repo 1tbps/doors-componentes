@@ -1,6 +1,6 @@
 # Arte do Doors OS (fontes)
 
-O que existe para gerar a arte de novo: as ilustrações originais (`fontes/papeis/`, 2560x1440),
+O que existe para gerar a arte de novo: as ilustrações originais (`fontes/papeis/`, 5120x2880),
 o logo vetorial (`fontes/icone-porta.svg`, `fontes/icone-porta-arco.svg`, `fontes/face.svg`),
 o logo grande (`doors-logo.png`), os logos prontos em vários tamanhos (`logos/`) e os créditos
 (`CREDITOS.md`).

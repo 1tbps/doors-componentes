@@ -19,7 +19,7 @@ dists/<suíte>/   índice assinado de cada distribuição = comum + a pasta dela
 | `packages/doors-papeis-de-parede` | papéis de parede |
 | `packages/doors-plymouth` | tela de inicialização |
 | `packages/doors-grub-tema` | menu do GRUB (gerado por `arte/gerar-grub.py`) |
-| `packages/doors-kde-tema` | Doors Claro e Doors Escuro, tela de login e padrões do KWin |
+| `packages/doors-kde-tema` | Doors Claro e Doors Escuro, tela de login, padrões do KWin e teclado (ç nos apps do Chrome, último layout usado) |
 | `packages/doors-cinnamon-tema` | Doors Claro e Doors Escuro no Cinnamon (Mint), botão do menu, tela de login e lista de papéis de parede |
 | `packages/doors-kwin-cantos`, `packages/doors-kwin-botoes` | cantos arredondados e botões redondos (compilados por distribuição) |
 | `packages/doors-icones-extras` | temas de ícones Kora e Colloid (baixados em versão fixa) |

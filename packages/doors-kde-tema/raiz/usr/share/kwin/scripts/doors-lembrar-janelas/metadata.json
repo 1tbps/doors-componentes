@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "doors-lembrar-janelas",
+        "Name": "Doors: lembrar as janelas",
+        "Description": "Cada programa volta na posição e no tamanho em que estava, inclusive depois de sair e entrar de novo",
+        "Authors": [{ "Name": "Doors OS Project" }],
+        "Icon": "preferences-system-windows",
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "declarativescript"
+}

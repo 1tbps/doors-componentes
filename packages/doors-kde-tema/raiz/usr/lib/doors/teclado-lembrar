@@ -1,0 +1,31 @@
+#!/bin/sh
+# Doors OS: cada usuário volta com o último layout de teclado que usou.
+# O KWin já sabe voltar ao layout anterior (chave LayoutDefaultGlobal do kxkbrc, lida ao restaurar
+# a sessão), mas no Wayland ele não chega a gravar a chave ao sair (KWin 6.7.5; bug 412101 do KDE).
+# Aqui só gravamos a chave que falta; quem restaura é o próprio KWin.
+#   teclado-lembrar guardar     no fim da sessão, antes de o KWin fechar
+#   teclado-lembrar restaurar   no início; só age com "iniciar com uma sessão vazia", caso em que
+#                               o Plasma não pede a restauração ao KWin
+set -u
+teclado() { timeout 3 busctl --user call org.kde.keyboard /Layouts org.kde.KeyboardLayouts "$@" 2>/dev/null; }
+chave() { kreadconfig6 --file kxkbrc --group Layout --key "$1" --default "$2"; }
+
+# Por janela, aplicativo ou área de trabalho: as regras são outras, fica como o usuário escolheu
+[ "$(chave SwitchMode Global | tr A-Z a-z)" = global ] || exit 0
+
+case "${1:-}" in
+  guardar)
+    n=$(teclado getLayout | sed -n 's/^u \([0-9][0-9]*\)$/\1/p')
+    [ -n "$n" ] || exit 0
+    [ "$n" = "$(chave LayoutDefaultGlobal 0)" ] && exit 0
+    kwriteconfig6 --file kxkbrc --group Layout --key LayoutDefaultGlobal "$n"
+    ;;
+  restaurar)
+    [ "$(kreadconfig6 --file ksmserverrc --group General --key loginMode)" = emptySession ] || exit 0
+    n=$(chave LayoutDefaultGlobal 0)
+    case "$n" in ''|0|*[!0-9]*) exit 0 ;; esac
+    teclado setLayout u "$n" >/dev/null
+    ;;
+  *) echo "uso: teclado-lembrar guardar|restaurar" >&2; exit 2 ;;
+esac
+exit 0
