@@ -81,7 +81,7 @@ def tingir(src, cor):
 
 def fundo(nome):
     pasta = next(p for p in os.listdir(PAPEIS) if p.lower() == f"doors{nome}")
-    img = ImageOps.fit(Image.open(f"{PAPEIS}/{pasta}/contents/images/2560x1440.jpg").convert("RGB"),
+    img = ImageOps.fit(Image.open(f"{PAPEIS}/{pasta}/contents/images/5120x2880.jpg").convert("RGB"),
                        (W, H), Image.LANCZOS)
     img = ImageEnhance.Brightness(img).enhance(0.9).convert("RGBA")
     # sombra da esquerda, sem caixa: forte atrás do texto, some até 1100 px

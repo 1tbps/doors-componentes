@@ -1,0 +1,122 @@
+#!/usr/bin/python3 -I
+"""Doors OS: cria os temas Doors-Claro e Doors-Escuro a partir dos Mint-Y instalados.
+
+Só as cores mudam: o azul do Mint vira o azul do Doors e os cinzas viram o azul-noite (escuro) ou o
+branco azulado (claro). Roda na instalação e sempre que o pacote mint-themes é atualizado.
+  cinnamon-temas [pasta-dos-temas]     (padrão: /usr/share/themes)
+"""
+import colorsys
+import os
+import re
+import shutil
+import sys
+
+from PIL import Image
+
+TEMAS = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes"
+AZUL_MINT = (0x0C, 0x75, 0xDE)
+# nome: (tema do Mint, azul do Doors, tema escuro?)
+DOORS = {
+    "Doors-Claro": ("Mint-Y-Blue", (0x2F, 0x78, 0xB5), False),
+    "Doors-Escuro": ("Mint-Y-Dark-Blue", (0x2F, 0x86, 0xCF), True),
+}
+TEXTO = (".css", ".svg", ".xpm", ".rc", ".theme")
+SEM_EXTENSAO = ("gtkrc", "themerc")
+
+
+def hls(rgb):
+    return colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+
+
+def recolorir(destaque, escuro):
+    """Devolve a função que troca uma cor (r, g, b) pela do Doors, com memória das já calculadas."""
+    h0, l0, s0 = hls(AZUL_MINT)
+    h1, l1, s1 = hls(destaque)
+    feitas = {}
+
+    def calcular(rgb):
+        h, l, s = hls(rgb)
+        if s > 0.35 and abs(h - h0) < 0.045:          # tons do azul do Mint
+            novo_l = l * l1 / l0 if l <= l0 else l1 + (l - l0) * (1 - l1) / (1 - l0)
+            return h1, novo_l, min(1.0, s * s1 / s0)
+        cinza = max(rgb) - min(rgb) <= 14
+        if cinza and escuro and 0.03 < l < 0.42:      # fundos escuros: azul-noite, #222226 vira #0f1b2d
+            return 0.6, l * 0.85, 0.5 if l < 0.2 else 0.5 - (l - 0.2) * 1.2
+        if cinza and not escuro and 0.86 < l < 0.995:  # fundos claros: #ebebed vira o branco azulado
+            return 0.583, min(1.0, l + (1 - l) * 0.35), 0.36
+        return None
+
+    def trocar(rgb):
+        if rgb not in feitas:
+            novo = calcular(rgb)
+            feitas[rgb] = rgb if novo is None else tuple(round(c * 255) for c in colorsys.hls_to_rgb(*novo))
+        return feitas[rgb]
+
+    return trocar
+
+
+def texto(caminho, trocar):
+    with open(caminho, encoding="utf-8", errors="surrogateescape") as f:
+        antes = f.read()
+
+    def hexa(m):
+        rgb = tuple(int(m[1][i:i + 2], 16) for i in (0, 2, 4))
+        novo = trocar(rgb)
+        return m[0] if novo == rgb else "#%02x%02x%02x" % novo
+
+    def funcao(m):
+        rgb = tuple(int(m[i]) for i in (2, 3, 4))
+        if max(rgb) > 255:
+            return m[0]
+        return "%s%d, %d, %d" % (m[1], *trocar(rgb))
+
+    depois = re.sub(r"#([0-9a-fA-F]{6})(?![0-9a-zA-Z])", hexa, antes)
+    depois = re.sub(r"(rgba?\(\s*)(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", funcao, depois)
+    if depois != antes:
+        with open(caminho, "w", encoding="utf-8", errors="surrogateescape") as f:
+            f.write(depois)
+
+
+def imagem(caminho, trocar):
+    with Image.open(caminho) as original:
+        img = original.convert("RGBA")
+    antes = img.tobytes()
+    depois = bytearray(antes)
+    for i in range(0, len(antes), 4):
+        if antes[i + 3]:                               # o que é transparente fica como está
+            depois[i:i + 3] = bytes(trocar(tuple(antes[i:i + 3])))
+    if depois != antes:
+        Image.frombytes("RGBA", img.size, bytes(depois)).save(caminho)
+
+
+def criar(nome, base, destaque, escuro):
+    origem, destino = os.path.join(TEMAS, base), os.path.join(TEMAS, nome)
+    novo = destino + ".novo"
+    shutil.rmtree(novo, ignore_errors=True)
+    shutil.copytree(origem, novo, symlinks=True)
+    trocar = recolorir(destaque, escuro)
+    for pasta, _, arquivos in os.walk(novo):
+        for arquivo in arquivos:
+            caminho = os.path.join(pasta, arquivo)
+            if os.path.islink(caminho):
+                continue
+            if arquivo.endswith(TEXTO) or arquivo in SEM_EXTENSAO:
+                texto(caminho, trocar)
+            elif arquivo.endswith(".png") and not arquivo.startswith("thumbnail"):
+                imagem(caminho, trocar)
+    indice = os.path.join(novo, "index.theme")
+    with open(indice, encoding="utf-8") as f:
+        linhas = f.read()
+    linhas = re.sub(r"(?m)^(Name|GtkTheme)=.*", lambda m: m[1] + "=" + nome, linhas)
+    linhas = re.sub(r"(?m)^Comment=.*", "Comment=Tema do Doors OS (base %s)" % base, linhas)
+    with open(indice, "w", encoding="utf-8") as f:
+        f.write(linhas)
+    shutil.rmtree(destino, ignore_errors=True)   # troca de uma vez: o tema em uso nunca fica pela metade
+    os.rename(novo, destino)
+
+
+for nome, (base, destaque, escuro) in DOORS.items():
+    if not os.path.isdir(os.path.join(TEMAS, base)):
+        print("cinnamon-temas: o tema %s não está instalado; %s não foi criado" % (base, nome), file=sys.stderr)
+        continue
+    criar(nome, base, destaque, escuro)
