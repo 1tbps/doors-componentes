@@ -9,6 +9,8 @@ translucencyEnabled=true
 kwin4_effect_shapecornersEnabled=true
 # Janelas maximizadas com espaço em volta, estilo macOS (script doors-espaco-janelas)
 doors-espaco-janelasEnabled=true
+# Cada programa volta na posição e no tamanho em que estava (script doors-lembrar-janelas)
+doors-lembrar-janelasEnabled=true
 
 [org.kde.kdecoration2]
 library=org.kde.sierrabreezeenhanced
