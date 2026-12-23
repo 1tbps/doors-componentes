@@ -1,0 +1,17 @@
+{
+  "styles": [
+    {
+      "name": "Doors",
+      "default": "dark",
+      "dark": [
+          {"name": "blue", "color": "#2f86cf", "themes": "Doors-Escuro", "icons": "Mint-Y-Blue", "cursor": "Bibata-Modern-Classic", "default": "true"}
+        ],
+      "light": [
+          {"name": "blue", "color": "#2f78b5", "themes": "Doors-Claro", "icons": "Mint-Y-Blue", "cursor": "Bibata-Modern-Classic", "default": "true"}
+        ],
+      "mixed": [
+          {"name": "blue", "color": "#2f78b5", "themes": "Doors-Claro", "cinnamon": "Doors-Escuro", "icons": "Mint-Y-Blue", "cursor": "Bibata-Modern-Classic", "default": "true"}
+        ]
+    }
+  ]
+}

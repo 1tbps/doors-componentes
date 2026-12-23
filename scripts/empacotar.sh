@@ -4,7 +4,7 @@
 #   scripts/empacotar.sh <pasta-de-saída>
 set -euo pipefail; umask 022
 R=$(cd "$(dirname "$0")/.." && pwd); OUT=${1:?pasta de saída}; mkdir -p "$OUT"
-for p in doors-corporativo doors-etiqueta doors-grub-tema doors-kde-tema doors-oh-my-bash doors-papeis-de-parede doors-plymouth; do
+for p in doors-cinnamon-tema doors-corporativo doors-etiqueta doors-grub-tema doors-kde-tema doors-oh-my-bash doors-papeis-de-parede doors-plymouth; do
   "$R/scripts/empacotar-raiz.sh" "$p" "$OUT"
 done
 "$R/scripts/empacotar-digitacao.sh" "$OUT"
