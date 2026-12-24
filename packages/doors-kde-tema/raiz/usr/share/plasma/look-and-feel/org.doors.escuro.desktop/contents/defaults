@@ -17,7 +17,7 @@ Image=DoorsBibliotecanoite
 cursorTheme=Bibata-Modern-Classic
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.sierrabreezeenhanced
+library=sierrabreezeenhanced
 theme=Sierra Breeze Enhanced
 
 [ksplashrc][KSplash]
