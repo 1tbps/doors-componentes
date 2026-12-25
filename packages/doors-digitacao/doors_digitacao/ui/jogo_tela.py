@@ -82,6 +82,7 @@ class Tela(QWidget):
         self.partida = None
         self.pausado = False
         self.motivo_pausa = ""
+        self.pausa_pedida = False  # pausa pelo Esc: só sai com Esc ou clique
         self.recorde = 0
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_InputMethodEnabled)
@@ -111,6 +112,10 @@ class Tela(QWidget):
         return super().event(e)
 
     def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape and self.partida is not None and self.partida.estado == jogo.JOGANDO:
+            if not e.isAutoRepeat():
+                self.pausa_pedida = not self.pausa_pedida
+            return
         if self._morta(e):
             return
         t = e.text()
@@ -136,6 +141,7 @@ class Tela(QWidget):
         return super().inputMethodQuery(q)
 
     def mousePressEvent(self, e):
+        self.pausa_pedida = False
         self.setFocus()
 
     # ------------------------------------------------------------------ desenho
@@ -994,6 +1000,7 @@ class TelaJogo(QWidget):
         self.cronometro.start()
         self.relogio.start()
         self.app.sons.musica(JOGO)
+        self.tela.pausa_pedida = False
         self.tela.setFocus()
 
     def _limpar_fim(self):
@@ -1044,9 +1051,10 @@ class TelaJogo(QWidget):
         dt = min(0.1, self.cronometro.restart() / 1000.0)
         janela = self.window()
         ativa = self.partida.ativa()
-        pausar = ativa and (not self.isVisible() or not janela.isActiveWindow() or not self.tela.hasFocus())
+        pausar = ativa and (self.tela.pausa_pedida or not self.isVisible() or not janela.isActiveWindow() or not self.tela.hasFocus())
         self.tela.pausado = pausar and self.partida.estado == jogo.JOGANDO
-        self.tela.motivo_pausa = ("Clique aqui para continuar" if janela.isActiveWindow() else
+        self.tela.motivo_pausa = ("Aperte Esc ou clique aqui para continuar" if self.tela.pausa_pedida else
+                                  "Clique aqui para continuar" if janela.isActiveWindow() else
                                   "Você saiu desta janela. Clique aqui para continuar")
         if pausar:
             self.tela.update()
