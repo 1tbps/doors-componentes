@@ -303,6 +303,104 @@ class TesteJogos(unittest.TestCase):
         self.assertEqual(p.digitar("#"), [jogo.ERRO])
         self.assertEqual(p.digitados, 1)
 
+    def test_chuva_so_a_mais_baixa(self):
+        p = jogo.Chuva(3, ABNT2, 42)
+        _jogar(p)
+        while len(p.palavras) < 3:
+            p.passo(0.05)
+        baixa, cima = sorted(p.palavras, key=lambda w: -w.y)[:2]
+        self.assertEqual(p.alvo, baixa.id)  # já destacada antes da primeira letra
+        self.assertNotEqual(baixa.texto[0], cima.texto[0])
+        self.assertEqual(p.digitar(cima.texto[0]), [jogo.ERRO])
+        self.assertEqual((p.alvo, p.digitados), (baixa.id, 0))
+        p.digitar(baixa.texto[0])
+        p.digitar(" ")  # espaço não troca de palavra nem perde o progresso
+        self.assertEqual((p.alvo, p.digitados), (baixa.id, 1))
+        for c in baixa.texto[1:]:
+            ev = p.digitar(c)
+        self.assertEqual(ev, [jogo.PALAVRA])
+        self.assertEqual((p.alvo, p.digitados), (cima.id, 0))
+        p.digitar(cima.texto[0])
+        while cima in p.palavras:  # caiu no chão: a vez passa para a seguinte
+            p.passo(0.05)
+        self.assertEqual(p.digitados, 0)
+        self.assertEqual(p.alvo, max(p.palavras, key=lambda w: w.y).id)
+
+    def _chuva_com_bonus(self):
+        """Joga até a palavra da vez ser um bônus, com outra na tela."""
+        p = jogo.Chuva(None, ABNT2, 42)
+        _jogar(p)
+        for _ in range(5000):
+            p.passo(0.05)
+            alvo = p.palavra_alvo()
+            if alvo.bonus and len(p.palavras) > 1:
+                return p, alvo
+            if not alvo.bonus and (len(p.palavras) > 2 or alvo.y > 0.5):
+                _digitar_palavra(p, p.palavras.index(alvo))
+        self.fail("nenhum bônus apareceu")
+
+    def test_chuva_bonus_para_a_queda(self):
+        p, alvo = self._chuva_com_bonus()
+        segundos = alvo.bonus
+        self.assertEqual(segundos, 3 + len(alvo.texto) // 3)
+        self.assertEqual(_digitar_palavra(p, p.palavras.index(alvo)), [jogo.BRINDE])
+        antes = [(w.id, w.y) for w in p.palavras]
+        for _ in range(segundos * 20 - 2):
+            p.passo(0.05)
+        self.assertEqual([(w.id, w.y) for w in p.palavras], antes)  # nada cai nem aparece
+        for _ in range(4):
+            p.passo(0.05)
+        self.assertEqual(p.parado, 0)
+        self.assertGreater(p.palavras[0].y, antes[0][1])
+
+    def test_chuva_bonus_com_erro_vira_palavra_comum(self):
+        p, alvo = self._chuva_com_bonus()
+        vidas = p.vidas
+        p.digitar("#")
+        self.assertEqual(alvo.bonus, 0)
+        self.assertEqual(_digitar_palavra(p, p.palavras.index(alvo)), [jogo.PALAVRA])
+        self.assertEqual((p.parado, p.vidas), (0, vidas))
+
+    def test_chuva_bonus_so_nas_fases_de_palavras(self):
+        for i, f in enumerate(jogo.FASES[jogo.CHUVA]):
+            n = []
+            for semente in range(40):
+                p = jogo.Chuva(i, ABNT2, semente)
+                _jogar(p)
+                n.append(0)
+                while p.estado == jogo.JOGANDO:
+                    p.passo(0.05)
+                    if p.palavras and len(p.palavras) > 1:
+                        n[-1] += _digitar_palavra(p, 0) == [jogo.BRINDE]
+            if f.tipo.letras:
+                self.assertEqual(sum(n), 0, f.nome)
+            else:
+                self.assertGreaterEqual(sum(n) / len(n), 0.9, (f.nome, n))
+
+    def test_chuva_bonus_e_mais_dificil(self):
+        for l in teclado.TODOS:
+            for f in jogo.FASES[jogo.CHUVA]:
+                b = jogo.banco_bonus(f.tipo, l)
+                if f.tipo.letras:
+                    self.assertEqual(b, [])
+                    continue
+                self.assertGreaterEqual(len(b), 7, (f.nome, l))
+                comuns = sorted(jogo.esforco(p, l) for p in jogo.banco(f.tipo, l))
+                mediana = comuns[len(comuns) // 2]
+                self.assertGreater(min(jogo.esforco(p, l) for p in b), mediana, (f.nome, l))
+
+    def test_fatiar_continua_em_qualquer_ordem(self):
+        p = jogo.Fatiar(2, ABNT2, 42)
+        _jogar(p)
+        while len(p.palavras) < 2:
+            p.passo(0.05)
+        self.assertIsNone(p.alvo)
+        for w in p.palavras[:2]:
+            self.assertEqual(p.digitar(w.texto[0]), [jogo.TECLA])
+            self.assertEqual(p.alvo, w.id)
+            p.digitar(" ")
+            self.assertIsNone(p.alvo)
+
     def test_chuva_perde_e_vence(self):
         p = jogo.Chuva(0, ABNT2, 42)
         _jogar(p)

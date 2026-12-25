@@ -81,6 +81,8 @@ class Tela(QWidget):
         self.acento = ""  # sinal da tecla morta já apertada, esperando a letra
         self.partida = None
         self.pausado = False
+        self.motivo_pausa = ""
+        self.pausa_pedida = False  # pausa pelo Esc: só sai com Esc ou clique
         self.recorde = 0
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_InputMethodEnabled)
@@ -101,7 +103,19 @@ class Tela(QWidget):
             self.ao_acento(*m)
         return True
 
+    def event(self, e):
+        # durante a partida o Tab não faz nada: ele levaria o teclado para o botão "Fases" e pausaria o jogo
+        if (e.type() == e.Type.KeyPress and e.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab)
+                and self.partida is not None and self.partida.ativa()):
+            e.accept()
+            return True
+        return super().event(e)
+
     def keyPressEvent(self, e):
+        if e.key() == Qt.Key.Key_Escape and self.partida is not None and self.partida.estado == jogo.JOGANDO:
+            if not e.isAutoRepeat():
+                self.pausa_pedida = not self.pausa_pedida
+            return
         if self._morta(e):
             return
         t = e.text()
@@ -127,6 +141,7 @@ class Tela(QWidget):
         return super().inputMethodQuery(q)
 
     def mousePressEvent(self, e):
+        self.pausa_pedida = False
         self.setFocus()
 
     # ------------------------------------------------------------------ desenho
@@ -253,6 +268,9 @@ class Tela(QWidget):
         th = fm.height()
         fatiar = j.modo == jogo.FATIAR
         c = Cores(self)
+        if not fatiar and j.parado > 0:  # atrás das palavras, para não cobrir nenhuma
+            self._queda_parada(p, W, H, j)
+            p.setFont(f)
         for w in j.palavras:
             larg = fm.horizontalAdvance(w.texto)
             if fatiar:
@@ -291,7 +309,10 @@ class Tela(QWidget):
                     p.setBrush(Qt.BrushStyle.NoBrush)
                     p.drawRoundedRect(pill.adjusted(-4, -4, 4, 4), pill.height() / 2 + 4, pill.height() / 2 + 4)
             else:
-                if e_alvo:
+                if w.bonus:
+                    p.setPen(QPen(alfa(OURO, (1.0 if e_alvo else 0.75) * a), 3 if e_alvo else 1.5))
+                    p.setBrush(alfa(OURO, (0.42 if e_alvo else 0.22) * a))
+                elif e_alvo:
                     p.setPen(QPen(alfa(c.destaque.lighter(150), 0.95), 2))
                     p.setBrush(alfa(c.destaque, 0.55))
                 elif perigo > 0:
@@ -301,6 +322,11 @@ class Tela(QWidget):
                     p.setPen(QPen(alfa(BRANCO, 0.18 * a), 1))
                     p.setBrush(alfa(BRANCO, 0.07 * a))
                 p.drawRoundedRect(pill, pill.height() / 2, pill.height() / 2)
+                if w.bonus:
+                    # o relógio fica do lado que tem espaço
+                    lado = pill.left() - 18 if pill.left() > 44 else pill.right() + 18
+                    self._relogio_brinde(p, QPointF(lado, pill.center().y()), 10, False, w.bonus, OURO)
+                    p.setFont(f)
             feitos = j.digitados if e_alvo else 0
             cx = x
             for k, ch in enumerate(w.texto):
@@ -366,6 +392,20 @@ class Tela(QWidget):
         for fl in j.flutuantes:
             p.setPen(alfa(AMARELO, max(0.0, fl.vida)))
             p.drawText(QPointF(40 + fl.x * (W - 100), 50 + fl.y * (H - 100)), fl.texto)
+
+    def _queda_parada(self, p, W, H, j):
+        """Aviso do bônus da Chuva: quanto falta para as palavras voltarem a cair."""
+        selo = QRectF(W / 2 - 120, H - 62, 240, 36)
+        p.setPen(QPen(alfa(OURO, 0.9), 1.5))
+        p.setBrush(alfa(QColor("#1b1405"), 0.8))
+        p.drawRoundedRect(selo, 18, 18)
+        p.setFont(fonte(12, QFont.Weight.Bold))
+        p.setPen(OURO)
+        p.drawText(selo.adjusted(0, 0, 0, -6), Qt.AlignmentFlag.AlignCenter, f"Queda parada: {math.ceil(j.parado)} s")
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(OURO)
+        larg = (selo.width() - 48) * j.parado / max(j.parado_total, 0.001)
+        p.drawRoundedRect(QRectF(selo.left() + 24, selo.bottom() - 9, larg, 4), 2, 2)
 
     def _hud(self, p, W, H, j):
         c = Cores(self)
@@ -735,7 +775,7 @@ class Tela(QWidget):
             p.setBrush(c.destaque if k % 2 else QColor("#f6f7fb"))
             p.drawRect(QRectF(x, chao_y - 18, 138, 16))
 
-    def _relogio_brinde(self, p, centro, r, perdido, segundos):
+    def _relogio_brinde(self, p, centro, r, perdido, segundos, cor="#7a4f00"):
         p.save()
         p.setOpacity(0.35 if perdido else 1.0)
         p.setPen(Qt.PenStyle.NoPen)
@@ -750,7 +790,7 @@ class Tela(QWidget):
         p.drawLine(centro, centro + QPointF(0, -r * 0.5))
         p.drawLine(centro, centro + QPointF(r * 0.38, 0))
         p.setFont(fonte(8, QFont.Weight.Black))
-        p.setPen(QColor("#7a4f00"))
+        p.setPen(QColor(cor))
         p.drawText(QRectF(centro.x() - 20, centro.y() - r * 2.6, 40, 14), Qt.AlignmentFlag.AlignCenter, f"+{segundos}s")
         p.restore()
 
@@ -901,7 +941,7 @@ class Tela(QWidget):
                 self._painel(p, W, H, [("Fim de jogo", 24, B), (f"{j.pontos} pontos  ·  {j.feitas} palavras", 13, N),
                                        ("Tente de novo!", 12, N)])
         elif self.pausado:
-            self._painel(p, W, H, [("Pausado", 24, B), ("Clique aqui para continuar", 12, N)])
+            self._painel(p, W, H, [("Pausado", 24, B), (self.motivo_pausa, 12, N)])
 
 
 class TelaJogo(QWidget):
@@ -960,6 +1000,7 @@ class TelaJogo(QWidget):
         self.cronometro.start()
         self.relogio.start()
         self.app.sons.musica(JOGO)
+        self.tela.pausa_pedida = False
         self.tela.setFocus()
 
     def _limpar_fim(self):
@@ -1010,8 +1051,11 @@ class TelaJogo(QWidget):
         dt = min(0.1, self.cronometro.restart() / 1000.0)
         janela = self.window()
         ativa = self.partida.ativa()
-        pausar = ativa and (not self.isVisible() or not janela.isActiveWindow() or not self.tela.hasFocus())
+        pausar = ativa and (self.tela.pausa_pedida or not self.isVisible() or not janela.isActiveWindow() or not self.tela.hasFocus())
         self.tela.pausado = pausar and self.partida.estado == jogo.JOGANDO
+        self.tela.motivo_pausa = ("Aperte Esc ou clique aqui para continuar" if self.tela.pausa_pedida else
+                                  "Clique aqui para continuar" if janela.isActiveWindow() else
+                                  "Você saiu desta janela. Clique aqui para continuar")
         if pausar:
             self.tela.update()
             return

@@ -1,3 +1,17 @@
+doors-digitacao (0.4.0~dev5) stonking; urgency=medium
+
+  * Chuva de palavras: só vale a palavra mais baixa, já destacada; depois
+    dela, a de cima. O espaço não troca mais de palavra.
+  * Chuva de palavras: palavras bônus (douradas, com um reloginho). Quem
+    digita sem errar para a queda por alguns segundos; com erro, vira palavra
+    comum. São as mais difíceis e só aparecem nas fases de palavras.
+  * Sons das teclas e da campainha no ritmo da digitação: em sequência rápida
+    saíam agrupados (latência padrão de 100 ms do pw-play; agora 20 ms).
+  * Jogos: Esc pausa e continua a partida, o Tab não pausa mais e o aviso de
+    pausa diz o motivo.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Fri, 25 Dec 2026 16:58:21 -0300
+
 doors-digitacao (0.4.0~dev4) stonking; urgency=medium
 
   * Corrida contra o relógio: cada erro custa 5 segundos do relógio, em

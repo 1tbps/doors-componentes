@@ -5,7 +5,7 @@
 - Corrida contra o relógio: o atleta corre enquanto você digita; chegue antes do tempo.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import teclado, textos
 from .licoes import Sorteio, frases
@@ -71,7 +71,7 @@ FASES = {
 NOMES_MODOS = {CHUVA: "Chuva de palavras", FATIAR: "Fatiar palavras", CORRIDA: "Corrida contra o relógio"}
 
 DESCRICOES_MODOS = {
-    CHUVA: "As palavras caem do céu. Digite cada uma antes que chegue ao chão.",
+    CHUVA: "As palavras caem do céu. Digite sempre a mais baixa. As douradas param a queda por uns segundos.",
     FATIAR: "As palavras são lançadas para o alto. Digite para cortá-las antes que caiam de volta.",
     CORRIDA: "O atleta corre enquanto você digita. Chegue à bandeira antes que o relógio zere. "
              "Palavras-brinde valem segundos extras se você digitar sem errar; cada erro custa segundos.",
@@ -105,6 +105,10 @@ AJUSTES = {
 
 # corrida: segundos perdidos a cada erro (em qualquer dificuldade)
 MULTA_ERRO = 5
+# chuva: mínimo de palavras entre um bônus e o seguinte
+ENTRE_BONUS = 5
+# chuva: o bônus é sorteado entre as palavras mais difíceis: até 20, ou o quarto de cima se forem poucas
+DIFICEIS = 20
 
 
 def ajuste(dificuldade):
@@ -154,6 +158,20 @@ def banco(tipo, l):
     return v or ["casa"]
 
 
+def esforco(p, l):
+    """Teclas apertadas para digitar `p`: conta também as dos acentos e o Shift."""
+    return sum(1 + passo.shift for c in p for passo in teclado.passos(l, c))
+
+
+def banco_bonus(tipo, l):
+    """Palavras do bônus: as que dão mais trabalho entre as da fase e as um pouco mais
+    compridas (sem acento nem maiúscula se a fase não tem). Letras soltas não têm bônus."""
+    if tipo.letras:
+        return []
+    v = banco(replace(tipo, max=tipo.max + 2), l)
+    return sorted(v, key=lambda p: -esforco(p, l))[:min(DIFICEIS, max(1, len(v) // 4))]
+
+
 @dataclass
 class Voando:
     """Uma palavra na tela (caindo ou lançada)."""
@@ -166,6 +184,7 @@ class Voando:
     tremor: float = 0.0  # treme depois de um erro (1 -> 0)
     surgir: float = 0.0  # anima a entrada (0 -> 1)
     giro: float = 0.0  # inclinação (fatiar)
+    bonus: int = 0  # chuva: segundos de queda parada para quem digitar sem errar (0 = palavra comum)
 
 
 @dataclass
@@ -267,6 +286,7 @@ class _Base:
 class Chuva(_Base):
     """Chuva de palavras: fases com dificuldade crescente e modo sem fim."""
     modo = CHUVA
+    em_ordem = True  # só vale a palavra mais baixa; depois dela, a de cima
 
     def __init__(self, fase, l, semente, dificuldade=NORMAL):
         super().__init__(fase, l, semente, dificuldade)
@@ -275,7 +295,12 @@ class Chuva(_Base):
         self.digitados = 0
         self.prox = ABERTURA
         self.contador = 0
-        self.banco = banco(self.info().tipo if fase is not None else SEM_FIM_TIPO, l)
+        self.parado = 0.0  # segundos que faltam de queda parada (bônus)
+        self.parado_total = 0.0  # duração da parada atual (para a barra na tela)
+        self.ultimo_bonus = 0  # id da última palavra bônus
+        tipo = self.info().tipo if fase is not None else SEM_FIM_TIPO
+        self.banco = banco(tipo, l)
+        self.banco_bonus = banco_bonus(tipo, l)
 
     def parametros(self):
         a = self.ajuste
@@ -290,15 +315,16 @@ class Chuva(_Base):
     def palavra_alvo(self):
         return next((p for p in self.palavras if p.id == self.alvo), None)
 
-    def _escolher(self):
+    def _escolher(self, banco=None):
+        banco = banco or self.banco
         # evita repetir a primeira letra de quem já está na tela (fica claro qual palavra você começou)
-        escolha = self.sorteio.ate(len(self.banco))
+        escolha = self.sorteio.ate(len(banco))
         for _ in range(12):
-            c0 = self.banco[escolha][0]
+            c0 = banco[escolha][0]
             if not any(p.texto[0] == c0 for p in self.palavras):
                 break
-            escolha = self.sorteio.ate(len(self.banco))
-        return self.banco[escolha]
+            escolha = self.sorteio.ate(len(banco))
+        return banco[escolha]
 
     def soltar(self):
         x = self.aleatorio()
@@ -307,7 +333,15 @@ class Chuva(_Base):
                 break
             x = self.aleatorio()
         self.contador += 1
-        self.palavras.append(Voando(self.contador, self._escolher(), x, -0.02))
+        # de vez em quando vem uma palavra bônus, mais difícil que as outras (nunca com a queda
+        # parada, para não emendar uma na outra)
+        premiada = (self.banco_bonus and self.parado <= 0 and self.contador - self.ultimo_bonus >= ENTRE_BONUS
+                    and self.sorteio.ate(3) == 0)
+        p = Voando(self.contador, self._escolher(self.banco_bonus if premiada else None), x, -0.02)
+        if premiada:
+            p.bonus = 3 + len(p.texto) // 3  # a mesma conta dos brindes da corrida
+            self.ultimo_bonus = self.contador
+        self.palavras.append(p)
 
     def explodir(self, k, pontos):
         p = self.palavras.pop(k)
@@ -324,12 +358,18 @@ class Chuva(_Base):
     def _mais_urgente(self, candidatas):
         return max(candidatas, key=lambda p: p.y)
 
+    def _mirar(self):
+        """Nos jogos em ordem, a palavra da vez é sempre a mais baixa."""
+        if self.em_ordem and self.palavras and self.palavra_alvo() is None:
+            self.alvo, self.digitados = self._mais_urgente(self.palavras).id, 0
+
     def digitar(self, c):
         if self.estado != JOGANDO:
             return []
         if c in (" ", "\n", "\r"):
-            # espaço larga a palavra atual (para trocar de alvo)
-            self.alvo, self.digitados = None, 0
+            # espaço larga a palavra atual (para trocar de alvo); em ordem não há o que trocar
+            if not self.em_ordem:
+                self.alvo, self.digitados = None, 0
             return [ESPACO]
         if self.palavra_alvo() is None:
             candidatas = [p for p in self.palavras if p.texto[0] == c]
@@ -341,6 +381,7 @@ class Chuva(_Base):
         alvo = self.palavras[k]
         if self.digitados >= len(alvo.texto) or alvo.texto[self.digitados] != c:
             alvo.tremor, self.flash_erro, self.sequencia = 1.0, 1.0, 0
+            alvo.bonus = 0  # errou no bônus: vira palavra comum
             return [ERRO]
         self.digitados += 1
         self.pop = 1.0
@@ -354,11 +395,16 @@ class Chuva(_Base):
         self.explodir(k, ganho)
         self.alvo, self.digitados = None, 0
         ev = [PALAVRA]
+        if alvo.bonus:
+            self.parado += alvo.bonus
+            self.parado_total = self.parado
+            ev = [BRINDE]
         if self.meta() is not None and self.feitas >= self.meta():
             self.estado = VENCEU_E
             while self.palavras:  # as que sobraram explodem também, de festa
                 self.explodir(0, 0)
             ev.append(VENCEU)
+        self._mirar()
         return ev
 
     def passo(self, dt):
@@ -367,6 +413,10 @@ class Chuva(_Base):
         if not self._abrir(dt):
             return ev
         vel, intervalo, max_tela = self.parametros()
+        if self.parado > 0:  # bônus: nada cai nem aparece palavra nova, a não ser que a tela esvazie
+            self.parado = max(0.0, self.parado - dt)
+            self.prox += dt
+            vel = 0.0
         if (self.tempo >= self.prox and len(self.palavras) < max_tela) or not self.palavras:
             self.soltar()
             self.prox = self.tempo + intervalo
@@ -374,7 +424,9 @@ class Chuva(_Base):
             p.y += vel * dt
             p.tremor = max(0.0, p.tremor - dt * 3.0)
             p.surgir = min(1.0, p.surgir + dt * 4.0)
-        return ev + self._perdas(lambda p: p.y >= 1.0)
+        ev += self._perdas(lambda p: p.y >= 1.0)
+        self._mirar()
+        return ev
 
     def _perdas(self, caiu):
         antes = len(self.palavras)
@@ -395,6 +447,7 @@ class Chuva(_Base):
 class Fatiar(Chuva):
     """Fatiar palavras: elas sobem e descem em arco; digite para cortar no ar."""
     modo = FATIAR
+    em_ordem = False  # vale qualquer palavra: a primeira letra escolhe qual
 
     def __init__(self, fase, l, semente, dificuldade=NORMAL):
         super().__init__(fase, l, semente, dificuldade)
