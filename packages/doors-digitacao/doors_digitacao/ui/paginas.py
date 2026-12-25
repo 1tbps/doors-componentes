@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLa
 
 from .. import jogo, licoes, teclado
 from ..licoes import LICOES
+from ..progresso import Conta
 from .componentes import Anel, Barra, Cartao, CartaoClicavel, ChipTecla, Fluxo, Numero, rotulo, titulo_pagina
 from .atleta import atleta
 from .estilo import Cores, alfa, cadeado, caixa, estrela, estrelas, fonte, mix, pintor
@@ -999,6 +1000,8 @@ class PaginaConfig(Pagina):
     def __init__(self, app, ao_mudar_layout):
         super().__init__(app)
         self.ao_mudar_layout = ao_mudar_layout
+        self.atualizar_conta = lambda: None
+        app.ao_mudar_conta.append(lambda: self.atualizar_conta())
 
     def _secao(self, titulo, sub=""):
         cart = Cartao(margens=20)
@@ -1008,9 +1011,44 @@ class PaginaConfig(Pagina):
         self.corpo.addWidget(cart)
         return cart.lay
 
+    def _conta(self):
+        app = self.app
+        lay = self._secao("Conta Google", "Entre para guardar seu progresso no seu Google Drive e continuar em outro computador. "
+                                          "O programa só enxerga os dados dele mesmo, não os seus arquivos.")
+        estado = rotulo("")
+        aviso = rotulo("", suave=True)
+        entrar = QPushButton("Entrar com o Google")
+        cancelar = QPushButton("Cancelar")
+        agora = QPushButton("Sincronizar agora")
+        sair = QPushButton("Sair da conta")
+        for b, f in ((entrar, app.entrar), (cancelar, app.cancelar_entrada), (agora, app.sincronizar), (sair, app.sair)):
+            b.clicked.connect(lambda _, f=f: f())
+        linha = QHBoxLayout()
+        for b in (entrar, cancelar, agora, sair):
+            linha.addWidget(b)
+        linha.addStretch(1)
+        lay.addWidget(estado)
+        lay.addWidget(aviso)
+        lay.addLayout(linha)
+
+        def atualizar():
+            ligada, entrando = app.conta.ligada(), app.login is not None
+            estado.setText(f"Conectado como {app.conta.email}" if app.conta.email else "Conectado")
+            estado.setVisible(ligada)
+            aviso.setText(app.conta_aviso)
+            aviso.setVisible(bool(app.conta_aviso))
+            entrar.setVisible(not ligada and not entrando)
+            cancelar.setVisible(entrando)
+            agora.setVisible(ligada)
+            sair.setVisible(ligada)
+        self.atualizar_conta = atualizar
+        atualizar()
+
     def montar(self):
         app, pr = self.app, self.app.progresso
         self.corpo.addLayout(titulo_pagina("Configurações", "A aparência (claro, escuro e a cor de destaque) segue as Configurações do sistema."))
+        if Conta.cliente():
+            self._conta()
         lay = self._secao("Sons e música")
         sons = QCheckBox("Sons das teclas, dos erros e dos acertos")
         sons.setChecked(app.sons.efeitos_ligados)

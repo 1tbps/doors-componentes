@@ -1,13 +1,23 @@
 """Testes da lógica (sem interface). Rodar: python3 -m pytest testes  (ou python3 -m unittest)."""
 
+import http.server
+import json
 import os
+import re
 import sys
+import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from doors_digitacao import jogo, licoes, motor, teclado, textos  # noqa: E402
-from doors_digitacao.progresso import Progresso, Resultado, Teste  # noqa: E402
+from doors_digitacao import jogo, licoes, motor, progresso, teclado, textos  # noqa: E402
+from doors_digitacao.progresso import (Conta, Desconectada, ErroConta, Login, Progresso, Resultado,  # noqa: E402
+                                       Teste)
 from doors_digitacao.teclado import ABNT2, US, US_INTL  # noqa: E402
 
 
@@ -531,6 +541,198 @@ class TesteJogos(unittest.TestCase):
         self.assertEqual(p.estado, jogo.PERDEU_E)
         self.assertEqual(p.restante(), 0)
         self.assertEqual(p.digitar(p.texto[0]), [])
+
+
+class GoogleFalso(http.server.BaseHTTPRequestHandler):
+    """O pedaço do Google que o programa usa: trocar o código pelo acesso e guardar arquivos."""
+
+    def log_message(self, *a):
+        pass
+
+    def _responder(self, corpo, codigo=200):
+        corpo = corpo if isinstance(corpo, bytes) else json.dumps(corpo).encode()
+        self.send_response(codigo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def _corpo(self):
+        return self.rfile.read(int(self.headers["Content-Length"]))
+
+    def do_GET(self):
+        s = self.server
+        if s.falha:
+            return self._responder({}, s.falha)
+        if self.headers["Authorization"] != "Bearer token":
+            return self._responder({}, 401)
+        caminho = urllib.parse.urlsplit(self.path).path
+        if caminho == "/drive/v3/files":
+            return self._responder({"files": [{"id": i} for i in s.arquivos]})
+        if caminho == "/drive/v3/about":
+            return self._responder({"user": {"emailAddress": "aluno@exemplo.com"}})
+        self._responder(s.arquivos[caminho.rsplit("/", 1)[1]])
+
+    def do_POST(self):
+        s = self.server
+        corpo = self._corpo()
+        if self.path == "/token":
+            q = dict(urllib.parse.parse_qsl(corpo.decode()))
+            s.pedidos.append(q)
+            if q.get("refresh_token") == "vencido":
+                return self._responder({"error": "invalid_grant"}, 400)
+            return self._responder({"access_token": "token", "expires_in": 3600, "refresh_token": "acesso", "scope": s.permitiu})
+        texto = re.search(rb"text/plain; charset=UTF-8\r\n\r\n(.*)\r\n--", corpo, re.S).group(1)
+        s.arquivos[f"id{len(s.arquivos)}"] = texto
+        self._responder({})
+
+    def do_PATCH(self):
+        self.server.arquivos[urllib.parse.urlsplit(self.path).path.rsplit("/", 1)[1]] = self._corpo()
+        self._responder({})
+
+
+class TesteConta(unittest.TestCase):
+    def setUp(self):
+        self.google = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GoogleFalso)
+        self.google.arquivos, self.google.pedidos, self.google.falha = {}, [], 0
+        self.google.permitiu = progresso.PERMISSAO
+        threading.Thread(target=self.google.serve_forever, daemon=True).start()
+        self.addCleanup(self.google.server_close)
+        self.addCleanup(self.google.shutdown)
+        base = f"http://127.0.0.1:{self.google.server_port}"
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        for p in (mock.patch.multiple(progresso, URL_TOKEN=base + "/token", URL_DRIVE=base),
+                  mock.patch.dict(os.environ, {"XDG_DATA_HOME": pasta.name, "XDG_CONFIG_HOME": pasta.name})):
+            p.start()
+            self.addCleanup(p.stop)
+        os.makedirs(os.path.join(pasta.name, "doors-digitacao"))
+        with open(os.path.join(pasta.name, "doors-digitacao", "google.json"), "w") as f:
+            json.dump({"installed": {"client_id": "id", "client_secret": "s"}}, f)
+
+    def computador(self, pontos=0):
+        c = Conta()
+        c.acesso = "acesso"
+        return c, Progresso(pontos=pontos)
+
+    def sincronizar(self, conta, p):
+        baixados, email = conta.trocar(conta.para_nuvem(p))
+        self.assertEqual(email, "aluno@exemplo.com")
+        for t in baixados:
+            conta.receber(p, t)
+
+    def test_dois_computadores(self):
+        a, pa = self.computador(500)
+        b, pb = self.computador(300)
+        pa.registrar_licao(0, Resultado(3, 20, 97), 0)
+        pb.registrar_licao(0, Resultado(2, 30, 90), 0)
+        pb.registrar_licao(1, Resultado(1, 10, 90), 0)
+        pb.registrar_fase(2, 3, "corrida")
+        pb.registrar_recorde("fatiar", 77)
+        pa.registrar_teste(Teste("05/12/2026", 30, 95), 0)
+        pb.registrar_teste(Teste("20/11/2026", 25, 95), 0)
+        for _ in range(3):  # repetir não conta nada em dobro
+            self.sincronizar(a, pa)
+            self.sincronizar(b, pb)
+        for p in (pa, pb):
+            self.assertEqual(p.pontos, 800)
+            self.assertEqual([r.estrelas for r in p.licoes], [3, 1])
+            self.assertEqual(p.fase(2, "corrida"), 3)
+            self.assertEqual(p.recorde("fatiar"), 77)
+            self.assertEqual([t.ppm for t in p.testes], [25, 30])
+        self.assertEqual(len(self.google.arquivos), 1)
+
+        pa.pontos += 50  # os dois jogam sem internet
+        pb.pontos += 7
+        self.sincronizar(a, pa)
+        self.sincronizar(b, pb)
+        self.sincronizar(a, pa)
+        self.assertEqual((pa.pontos, pb.pontos), (857, 857))
+
+    def test_computador_formatado(self):
+        a, pa = self.computador(500)
+        self.sincronizar(a, pa)
+        novo, p = self.computador()
+        self.sincronizar(novo, p)
+        self.assertEqual(p.pontos, 500)
+
+    def test_pontos_feitos_enquanto_sincroniza(self):
+        a, pa = self.computador(100)
+        self.sincronizar(a, pa)
+        baixados, _ = a.trocar(a.para_nuvem(pa))
+        pa.pontos += 40
+        for t in baixados:
+            a.receber(pa, t)
+        self.assertEqual(pa.pontos, 140)
+
+    def test_primeira_vez_ao_mesmo_tempo(self):
+        a, pa = self.computador(10)
+        b, pb = self.computador(20)
+        self.google.arquivos = {"x": a.para_nuvem(pa).encode(), "y": b.para_nuvem(pb).encode()}
+        self.sincronizar(a, pa)
+        self.assertEqual(pa.pontos, 30)
+
+    def test_preferencias_ficam_no_computador(self):
+        a, pa = self.computador()
+        b, pb = self.computador()
+        pa.layout, pb.layout = "abnt2", "us"
+        self.sincronizar(a, pa)
+        self.sincronizar(b, pb)
+        self.assertEqual(pb.layout, "us")
+
+    def test_falha_nao_apaga_o_que_esta_guardado(self):
+        a, pa = self.computador(500)
+        self.sincronizar(a, pa)
+        antes = dict(self.google.arquivos)
+        self.google.falha = 500
+        with self.assertRaises(ErroConta):
+            a.trocar(a.para_nuvem(Progresso()))
+        self.assertEqual(self.google.arquivos, antes)
+
+    def test_acesso_vencido(self):
+        a, pa = self.computador()
+        a.acesso = "vencido"
+        with self.assertRaises(Desconectada):
+            a.trocar(a.para_nuvem(pa))
+
+    def test_guarda_a_conta_so_para_o_dono(self):
+        a, _ = self.computador()
+        a.outros = {"outro": 5}
+        a.salvar()
+        self.assertEqual(os.stat(Conta.arquivo()).st_mode & 0o777, 0o600)
+        b = Conta()
+        self.assertEqual((b.acesso, b.maquina, b.outros), ("acesso", a.maquina, {"outro": 5}))
+        b.sair()
+        self.assertFalse(Conta().ligada())
+        self.assertEqual(Conta().maquina, a.maquina)
+
+    def entrar(self, estado=None, **resposta):
+        login = Login(Conta.cliente())
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(login.url).query))
+        volta = q["redirect_uri"] + "/?" + urllib.parse.urlencode({"state": estado or q["state"], **resposta})
+
+        def navegador():
+            try:
+                urllib.request.urlopen(volta, timeout=5).read()
+            except urllib.error.HTTPError:
+                login.cancelar()
+        threading.Thread(target=navegador, daemon=True).start()
+        return login.esperar()
+
+    def test_login(self):
+        self.assertEqual(self.entrar(code="abc")["refresh_token"], "acesso")
+        pedido = self.google.pedidos[-1]
+        self.assertEqual(pedido["code"], "abc")
+        self.assertGreaterEqual(len(pedido["code_verifier"]), 43)
+
+    def test_login_recusado_ou_de_outra_origem(self):
+        self.assertIsNone(self.entrar(error="access_denied"))
+        self.assertIsNone(self.entrar(estado="errado", code="abc"))
+        self.assertEqual(self.google.pedidos, [])
+
+    def test_login_sem_a_permissao(self):
+        self.google.permitiu = "openid"
+        with self.assertRaises(ErroConta):
+            self.entrar(code="abc")
 
 
 if __name__ == "__main__":

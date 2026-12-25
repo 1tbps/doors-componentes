@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 Package: doors-digitacao
 Architecture: all
 Depends: ${misc:Depends}, ${python3:Depends}, python3-pyqt6, python3-pyqt6.qtmultimedia,
- fonts-noto-core, fonts-noto-mono
+ fonts-noto-core, fonts-noto-mono, ca-certificates
 Recommends: breeze-icon-theme, pipewire-bin | pulseaudio-utils | alsa-utils
 Description: Doors Digitação: curso de digitação em português
  Aplicativo do Doors OS (Python + Qt 6, no visual do KDE Plasma) para aprender
