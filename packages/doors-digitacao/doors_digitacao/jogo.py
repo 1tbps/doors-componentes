@@ -71,7 +71,7 @@ FASES = {
 NOMES_MODOS = {CHUVA: "Chuva de palavras", FATIAR: "Fatiar palavras", CORRIDA: "Corrida contra o relógio"}
 
 DESCRICOES_MODOS = {
-    CHUVA: "As palavras caem do céu. Digite sempre a mais baixa, antes que chegue ao chão.",
+    CHUVA: "As palavras caem do céu. Digite sempre a mais baixa. As douradas param a queda por uns segundos.",
     FATIAR: "As palavras são lançadas para o alto. Digite para cortá-las antes que caiam de volta.",
     CORRIDA: "O atleta corre enquanto você digita. Chegue à bandeira antes que o relógio zere. "
              "Palavras-brinde valem segundos extras se você digitar sem errar; cada erro custa segundos.",
@@ -105,6 +105,8 @@ AJUSTES = {
 
 # corrida: segundos perdidos a cada erro (em qualquer dificuldade)
 MULTA_ERRO = 5
+# chuva: mínimo de palavras entre um bônus e o seguinte
+ENTRE_BONUS = 5
 
 
 def ajuste(dificuldade):
@@ -166,6 +168,7 @@ class Voando:
     tremor: float = 0.0  # treme depois de um erro (1 -> 0)
     surgir: float = 0.0  # anima a entrada (0 -> 1)
     giro: float = 0.0  # inclinação (fatiar)
+    bonus: int = 0  # chuva: segundos de queda parada para quem digitar sem errar (0 = palavra comum)
 
 
 @dataclass
@@ -276,6 +279,9 @@ class Chuva(_Base):
         self.digitados = 0
         self.prox = ABERTURA
         self.contador = 0
+        self.parado = 0.0  # segundos que faltam de queda parada (bônus)
+        self.parado_total = 0.0  # duração da parada atual (para a barra na tela)
+        self.ultimo_bonus = 0  # id da última palavra bônus
         self.banco = banco(self.info().tipo if fase is not None else SEM_FIM_TIPO, l)
 
     def parametros(self):
@@ -308,7 +314,12 @@ class Chuva(_Base):
                 break
             x = self.aleatorio()
         self.contador += 1
-        self.palavras.append(Voando(self.contador, self._escolher(), x, -0.02))
+        p = Voando(self.contador, self._escolher(), x, -0.02)
+        # de vez em quando vem uma palavra bônus (nunca com a queda parada, para não emendar uma na outra)
+        if self.parado <= 0 and self.contador - self.ultimo_bonus >= ENTRE_BONUS and self.sorteio.ate(3) == 0:
+            p.bonus = 3 + len(p.texto) // 3  # a mesma conta dos brindes da corrida
+            self.ultimo_bonus = self.contador
+        self.palavras.append(p)
 
     def explodir(self, k, pontos):
         p = self.palavras.pop(k)
@@ -348,6 +359,7 @@ class Chuva(_Base):
         alvo = self.palavras[k]
         if self.digitados >= len(alvo.texto) or alvo.texto[self.digitados] != c:
             alvo.tremor, self.flash_erro, self.sequencia = 1.0, 1.0, 0
+            alvo.bonus = 0  # errou no bônus: vira palavra comum
             return [ERRO]
         self.digitados += 1
         self.pop = 1.0
@@ -361,6 +373,10 @@ class Chuva(_Base):
         self.explodir(k, ganho)
         self.alvo, self.digitados = None, 0
         ev = [PALAVRA]
+        if alvo.bonus:
+            self.parado += alvo.bonus
+            self.parado_total = self.parado
+            ev = [BRINDE]
         if self.meta() is not None and self.feitas >= self.meta():
             self.estado = VENCEU_E
             while self.palavras:  # as que sobraram explodem também, de festa
@@ -375,6 +391,10 @@ class Chuva(_Base):
         if not self._abrir(dt):
             return ev
         vel, intervalo, max_tela = self.parametros()
+        if self.parado > 0:  # bônus: nada cai nem aparece palavra nova, a não ser que a tela esvazie
+            self.parado = max(0.0, self.parado - dt)
+            self.prox += dt
+            vel = 0.0
         if (self.tempo >= self.prox and len(self.palavras) < max_tela) or not self.palavras:
             self.soltar()
             self.prox = self.tempo + intervalo

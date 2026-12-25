@@ -326,6 +326,54 @@ class TesteJogos(unittest.TestCase):
         self.assertEqual(p.digitados, 0)
         self.assertEqual(p.alvo, max(p.palavras, key=lambda w: w.y).id)
 
+    def _chuva_com_bonus(self):
+        """Joga até a palavra da vez ser um bônus, com outra na tela."""
+        p = jogo.Chuva(None, ABNT2, 42)
+        _jogar(p)
+        for _ in range(5000):
+            p.passo(0.05)
+            alvo = p.palavra_alvo()
+            if alvo.bonus and len(p.palavras) > 1:
+                return p, alvo
+            if not alvo.bonus and (len(p.palavras) > 2 or alvo.y > 0.5):
+                _digitar_palavra(p, p.palavras.index(alvo))
+        self.fail("nenhum bônus apareceu")
+
+    def test_chuva_bonus_para_a_queda(self):
+        p, alvo = self._chuva_com_bonus()
+        segundos = alvo.bonus
+        self.assertEqual(segundos, 3 + len(alvo.texto) // 3)
+        self.assertEqual(_digitar_palavra(p, p.palavras.index(alvo)), [jogo.BRINDE])
+        antes = [(w.id, w.y) for w in p.palavras]
+        for _ in range(segundos * 20 - 2):
+            p.passo(0.05)
+        self.assertEqual([(w.id, w.y) for w in p.palavras], antes)  # nada cai nem aparece
+        for _ in range(4):
+            p.passo(0.05)
+        self.assertEqual(p.parado, 0)
+        self.assertGreater(p.palavras[0].y, antes[0][1])
+
+    def test_chuva_bonus_com_erro_vira_palavra_comum(self):
+        p, alvo = self._chuva_com_bonus()
+        vidas = p.vidas
+        p.digitar("#")
+        self.assertEqual(alvo.bonus, 0)
+        self.assertEqual(_digitar_palavra(p, p.palavras.index(alvo)), [jogo.PALAVRA])
+        self.assertEqual((p.parado, p.vidas), (0, vidas))
+
+    def test_chuva_bonus_aparece_em_toda_fase(self):
+        for i, f in enumerate(jogo.FASES[jogo.CHUVA]):
+            n = []
+            for semente in range(40):
+                p = jogo.Chuva(i, ABNT2, semente)
+                _jogar(p)
+                n.append(0)
+                while p.estado == jogo.JOGANDO:
+                    p.passo(0.05)
+                    if p.palavras and len(p.palavras) > 1:
+                        n[-1] += _digitar_palavra(p, 0) == [jogo.BRINDE]
+            self.assertGreaterEqual(sum(n) / len(n), 0.9, (f.nome, n))
+
     def test_fatiar_continua_em_qualquer_ordem(self):
         p = jogo.Fatiar(2, ABNT2, 42)
         _jogar(p)
