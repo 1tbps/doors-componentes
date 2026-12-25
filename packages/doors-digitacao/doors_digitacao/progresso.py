@@ -470,7 +470,9 @@ class Conta:
     def cliente():
         """O cadastro do programa no Google (o arquivo JSON baixado do Google Cloud), ou None."""
         config = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-        for f in (os.path.join(config, "doors-digitacao", "google.json"), "/usr/share/doors-digitacao/google.json"):
+        for f in (os.path.join(config, "doors-digitacao", "google.json"),
+                  os.path.join(os.path.dirname(__file__), "..", "data", "google.json"),  # do código-fonte
+                  "/usr/share/doors-digitacao/google.json"):
             try:
                 with open(f, encoding="utf-8") as arq:
                     d = json.load(arq)["installed"]
