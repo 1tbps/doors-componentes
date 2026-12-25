@@ -361,7 +361,7 @@ class TesteJogos(unittest.TestCase):
         self.assertEqual(_digitar_palavra(p, p.palavras.index(alvo)), [jogo.PALAVRA])
         self.assertEqual((p.parado, p.vidas), (0, vidas))
 
-    def test_chuva_bonus_aparece_em_toda_fase(self):
+    def test_chuva_bonus_so_nas_fases_de_palavras(self):
         for i, f in enumerate(jogo.FASES[jogo.CHUVA]):
             n = []
             for semente in range(40):
@@ -372,7 +372,22 @@ class TesteJogos(unittest.TestCase):
                     p.passo(0.05)
                     if p.palavras and len(p.palavras) > 1:
                         n[-1] += _digitar_palavra(p, 0) == [jogo.BRINDE]
-            self.assertGreaterEqual(sum(n) / len(n), 0.9, (f.nome, n))
+            if f.tipo.letras:
+                self.assertEqual(sum(n), 0, f.nome)
+            else:
+                self.assertGreaterEqual(sum(n) / len(n), 0.9, (f.nome, n))
+
+    def test_chuva_bonus_e_mais_dificil(self):
+        for l in teclado.TODOS:
+            for f in jogo.FASES[jogo.CHUVA]:
+                b = jogo.banco_bonus(f.tipo, l)
+                if f.tipo.letras:
+                    self.assertEqual(b, [])
+                    continue
+                self.assertGreaterEqual(len(b), 7, (f.nome, l))
+                comuns = sorted(jogo.esforco(p, l) for p in jogo.banco(f.tipo, l))
+                mediana = comuns[len(comuns) // 2]
+                self.assertGreater(min(jogo.esforco(p, l) for p in b), mediana, (f.nome, l))
 
     def test_fatiar_continua_em_qualquer_ordem(self):
         p = jogo.Fatiar(2, ABNT2, 42)

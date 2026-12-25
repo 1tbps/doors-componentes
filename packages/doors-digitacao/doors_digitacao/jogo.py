@@ -5,7 +5,7 @@
 - Corrida contra o relógio: o atleta corre enquanto você digita; chegue antes do tempo.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from . import teclado, textos
 from .licoes import Sorteio, frases
@@ -107,6 +107,8 @@ AJUSTES = {
 MULTA_ERRO = 5
 # chuva: mínimo de palavras entre um bônus e o seguinte
 ENTRE_BONUS = 5
+# chuva: o bônus é sorteado entre as palavras mais difíceis: até 20, ou o quarto de cima se forem poucas
+DIFICEIS = 20
 
 
 def ajuste(dificuldade):
@@ -154,6 +156,20 @@ def banco(tipo, l):
         if a and a not in v:
             v.append(a)
     return v or ["casa"]
+
+
+def esforco(p, l):
+    """Teclas apertadas para digitar `p`: conta também as dos acentos e o Shift."""
+    return sum(1 + passo.shift for c in p for passo in teclado.passos(l, c))
+
+
+def banco_bonus(tipo, l):
+    """Palavras do bônus: as que dão mais trabalho entre as da fase e as um pouco mais
+    compridas (sem acento nem maiúscula se a fase não tem). Letras soltas não têm bônus."""
+    if tipo.letras:
+        return []
+    v = banco(replace(tipo, max=tipo.max + 2), l)
+    return sorted(v, key=lambda p: -esforco(p, l))[:min(DIFICEIS, max(1, len(v) // 4))]
 
 
 @dataclass
@@ -282,7 +298,9 @@ class Chuva(_Base):
         self.parado = 0.0  # segundos que faltam de queda parada (bônus)
         self.parado_total = 0.0  # duração da parada atual (para a barra na tela)
         self.ultimo_bonus = 0  # id da última palavra bônus
-        self.banco = banco(self.info().tipo if fase is not None else SEM_FIM_TIPO, l)
+        tipo = self.info().tipo if fase is not None else SEM_FIM_TIPO
+        self.banco = banco(tipo, l)
+        self.banco_bonus = banco_bonus(tipo, l)
 
     def parametros(self):
         a = self.ajuste
@@ -297,15 +315,16 @@ class Chuva(_Base):
     def palavra_alvo(self):
         return next((p for p in self.palavras if p.id == self.alvo), None)
 
-    def _escolher(self):
+    def _escolher(self, banco=None):
+        banco = banco or self.banco
         # evita repetir a primeira letra de quem já está na tela (fica claro qual palavra você começou)
-        escolha = self.sorteio.ate(len(self.banco))
+        escolha = self.sorteio.ate(len(banco))
         for _ in range(12):
-            c0 = self.banco[escolha][0]
+            c0 = banco[escolha][0]
             if not any(p.texto[0] == c0 for p in self.palavras):
                 break
-            escolha = self.sorteio.ate(len(self.banco))
-        return self.banco[escolha]
+            escolha = self.sorteio.ate(len(banco))
+        return banco[escolha]
 
     def soltar(self):
         x = self.aleatorio()
@@ -314,9 +333,12 @@ class Chuva(_Base):
                 break
             x = self.aleatorio()
         self.contador += 1
-        p = Voando(self.contador, self._escolher(), x, -0.02)
-        # de vez em quando vem uma palavra bônus (nunca com a queda parada, para não emendar uma na outra)
-        if self.parado <= 0 and self.contador - self.ultimo_bonus >= ENTRE_BONUS and self.sorteio.ate(3) == 0:
+        # de vez em quando vem uma palavra bônus, mais difícil que as outras (nunca com a queda
+        # parada, para não emendar uma na outra)
+        premiada = (self.banco_bonus and self.parado <= 0 and self.contador - self.ultimo_bonus >= ENTRE_BONUS
+                    and self.sorteio.ate(3) == 0)
+        p = Voando(self.contador, self._escolher(self.banco_bonus if premiada else None), x, -0.02)
+        if premiada:
             p.bonus = 3 + len(p.texto) // 3  # a mesma conta dos brindes da corrida
             self.ultimo_bonus = self.contador
         self.palavras.append(p)
