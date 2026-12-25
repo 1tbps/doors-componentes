@@ -71,7 +71,7 @@ FASES = {
 NOMES_MODOS = {CHUVA: "Chuva de palavras", FATIAR: "Fatiar palavras", CORRIDA: "Corrida contra o relógio"}
 
 DESCRICOES_MODOS = {
-    CHUVA: "As palavras caem do céu. Digite cada uma antes que chegue ao chão.",
+    CHUVA: "As palavras caem do céu. Digite sempre a mais baixa, antes que chegue ao chão.",
     FATIAR: "As palavras são lançadas para o alto. Digite para cortá-las antes que caiam de volta.",
     CORRIDA: "O atleta corre enquanto você digita. Chegue à bandeira antes que o relógio zere. "
              "Palavras-brinde valem segundos extras se você digitar sem errar; cada erro custa segundos.",
@@ -267,6 +267,7 @@ class _Base:
 class Chuva(_Base):
     """Chuva de palavras: fases com dificuldade crescente e modo sem fim."""
     modo = CHUVA
+    em_ordem = True  # só vale a palavra mais baixa; depois dela, a de cima
 
     def __init__(self, fase, l, semente, dificuldade=NORMAL):
         super().__init__(fase, l, semente, dificuldade)
@@ -324,12 +325,18 @@ class Chuva(_Base):
     def _mais_urgente(self, candidatas):
         return max(candidatas, key=lambda p: p.y)
 
+    def _mirar(self):
+        """Nos jogos em ordem, a palavra da vez é sempre a mais baixa."""
+        if self.em_ordem and self.palavras and self.palavra_alvo() is None:
+            self.alvo, self.digitados = self._mais_urgente(self.palavras).id, 0
+
     def digitar(self, c):
         if self.estado != JOGANDO:
             return []
         if c in (" ", "\n", "\r"):
-            # espaço larga a palavra atual (para trocar de alvo)
-            self.alvo, self.digitados = None, 0
+            # espaço larga a palavra atual (para trocar de alvo); em ordem não há o que trocar
+            if not self.em_ordem:
+                self.alvo, self.digitados = None, 0
             return [ESPACO]
         if self.palavra_alvo() is None:
             candidatas = [p for p in self.palavras if p.texto[0] == c]
@@ -359,6 +366,7 @@ class Chuva(_Base):
             while self.palavras:  # as que sobraram explodem também, de festa
                 self.explodir(0, 0)
             ev.append(VENCEU)
+        self._mirar()
         return ev
 
     def passo(self, dt):
@@ -374,7 +382,9 @@ class Chuva(_Base):
             p.y += vel * dt
             p.tremor = max(0.0, p.tremor - dt * 3.0)
             p.surgir = min(1.0, p.surgir + dt * 4.0)
-        return ev + self._perdas(lambda p: p.y >= 1.0)
+        ev += self._perdas(lambda p: p.y >= 1.0)
+        self._mirar()
+        return ev
 
     def _perdas(self, caiu):
         antes = len(self.palavras)
@@ -395,6 +405,7 @@ class Chuva(_Base):
 class Fatiar(Chuva):
     """Fatiar palavras: elas sobem e descem em arco; digite para cortar no ar."""
     modo = FATIAR
+    em_ordem = False  # vale qualquer palavra: a primeira letra escolhe qual
 
     def __init__(self, fase, l, semente, dificuldade=NORMAL):
         super().__init__(fase, l, semente, dificuldade)

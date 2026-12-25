@@ -303,6 +303,41 @@ class TesteJogos(unittest.TestCase):
         self.assertEqual(p.digitar("#"), [jogo.ERRO])
         self.assertEqual(p.digitados, 1)
 
+    def test_chuva_so_a_mais_baixa(self):
+        p = jogo.Chuva(3, ABNT2, 42)
+        _jogar(p)
+        while len(p.palavras) < 3:
+            p.passo(0.05)
+        baixa, cima = sorted(p.palavras, key=lambda w: -w.y)[:2]
+        self.assertEqual(p.alvo, baixa.id)  # já destacada antes da primeira letra
+        self.assertNotEqual(baixa.texto[0], cima.texto[0])
+        self.assertEqual(p.digitar(cima.texto[0]), [jogo.ERRO])
+        self.assertEqual((p.alvo, p.digitados), (baixa.id, 0))
+        p.digitar(baixa.texto[0])
+        p.digitar(" ")  # espaço não troca de palavra nem perde o progresso
+        self.assertEqual((p.alvo, p.digitados), (baixa.id, 1))
+        for c in baixa.texto[1:]:
+            ev = p.digitar(c)
+        self.assertEqual(ev, [jogo.PALAVRA])
+        self.assertEqual((p.alvo, p.digitados), (cima.id, 0))
+        p.digitar(cima.texto[0])
+        while cima in p.palavras:  # caiu no chão: a vez passa para a seguinte
+            p.passo(0.05)
+        self.assertEqual(p.digitados, 0)
+        self.assertEqual(p.alvo, max(p.palavras, key=lambda w: w.y).id)
+
+    def test_fatiar_continua_em_qualquer_ordem(self):
+        p = jogo.Fatiar(2, ABNT2, 42)
+        _jogar(p)
+        while len(p.palavras) < 2:
+            p.passo(0.05)
+        self.assertIsNone(p.alvo)
+        for w in p.palavras[:2]:
+            self.assertEqual(p.digitar(w.texto[0]), [jogo.TECLA])
+            self.assertEqual(p.alvo, w.id)
+            p.digitar(" ")
+            self.assertIsNone(p.alvo)
+
     def test_chuva_perde_e_vence(self):
         p = jogo.Chuva(0, ABNT2, 42)
         _jogar(p)
