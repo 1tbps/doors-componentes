@@ -31,7 +31,8 @@ def _achar_pasta():
 
 
 def _achar_tocador():
-    for nome, args in (("pw-play", []), ("paplay", []), ("aplay", ["-q"])):
+    # o padrão do pw-play é 100 ms: as teclas em sequência saíam agrupadas, fora do ritmo da digitação
+    for nome, args in (("pw-play", ["--latency=20ms"]), ("paplay", ["--latency-msec=20"]), ("aplay", ["-q"])):
         caminho = shutil.which(nome)
         if caminho:
             return [caminho] + args
