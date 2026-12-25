@@ -6,6 +6,9 @@ Curso de digitação em português do Doors OS (Python + PyQt6, no visual do KDE
 - Testes da lógica: `python3 -m unittest discover -s testes`
 - Capturas de tela sem abrir janela (claro e escuro): `python3 ferramentas/capturas.py /tmp/capturas`
   (opcional: `claro,escuro:#e95420` para testar outra cor de destaque)
+- Conta Google: o cadastro do programa (JSON do cliente "App para computador", do Google Cloud) é lido de
+  `~/.config/doors-digitacao/google.json`, de `data/google.json` (entra no pacote; não vai para o Git) ou de
+  `/usr/share/doors-digitacao/google.json`. Sem ele, a seção não aparece em Configurações.
 
 Organização:
 - `doors_digitacao/` lógica sem interface (teclado, lições, motor, progresso, jogos, sons)
