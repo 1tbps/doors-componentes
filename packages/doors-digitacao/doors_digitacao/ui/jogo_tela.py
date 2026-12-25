@@ -81,6 +81,7 @@ class Tela(QWidget):
         self.acento = ""  # sinal da tecla morta já apertada, esperando a letra
         self.partida = None
         self.pausado = False
+        self.motivo_pausa = ""
         self.recorde = 0
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_InputMethodEnabled)
@@ -100,6 +101,14 @@ class Tela(QWidget):
         if self.acento != m[0]:
             self.ao_acento(*m)
         return True
+
+    def event(self, e):
+        # durante a partida o Tab não faz nada: ele levaria o teclado para o botão "Fases" e pausaria o jogo
+        if (e.type() == e.Type.KeyPress and e.key() in (Qt.Key.Key_Tab, Qt.Key.Key_Backtab)
+                and self.partida is not None and self.partida.ativa()):
+            e.accept()
+            return True
+        return super().event(e)
 
     def keyPressEvent(self, e):
         if self._morta(e):
@@ -926,7 +935,7 @@ class Tela(QWidget):
                 self._painel(p, W, H, [("Fim de jogo", 24, B), (f"{j.pontos} pontos  ·  {j.feitas} palavras", 13, N),
                                        ("Tente de novo!", 12, N)])
         elif self.pausado:
-            self._painel(p, W, H, [("Pausado", 24, B), ("Clique aqui para continuar", 12, N)])
+            self._painel(p, W, H, [("Pausado", 24, B), (self.motivo_pausa, 12, N)])
 
 
 class TelaJogo(QWidget):
@@ -1037,6 +1046,8 @@ class TelaJogo(QWidget):
         ativa = self.partida.ativa()
         pausar = ativa and (not self.isVisible() or not janela.isActiveWindow() or not self.tela.hasFocus())
         self.tela.pausado = pausar and self.partida.estado == jogo.JOGANDO
+        self.tela.motivo_pausa = ("Clique aqui para continuar" if janela.isActiveWindow() else
+                                  "Você saiu desta janela. Clique aqui para continuar")
         if pausar:
             self.tela.update()
             return
