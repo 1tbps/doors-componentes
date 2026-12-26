@@ -35,7 +35,6 @@ ILUSTRACOES = {
     "dunas": ("papeis/dunas.jpg", "Dunas do deserto ao pôr do sol"),
     "aurora": ("papeis/aurora.jpg", "Floresta nevada com aurora boreal"),
     "oceano": ("papeis/oceano.jpg", "Fundo do oceano"),
-    "greenline": ("papeis/greenline.jpg", "Green Line"),
     "ilhaflutuante": ("papeis/ilhaflutuante.jpg", "Ilha flutuante no espaço sideral"),
     "portaencantada": ("papeis/portaencantada.jpg", "Portal na floresta"),
     "portalinferno": ("papeis/portalinferno.jpg", "Portal no Inferno"),

@@ -14,7 +14,6 @@ instalador do Alpendre OS. Todas são arte original do projeto.
 | Dunas do deserto ao pôr do sol | Alpendre OS Project |
 | Floresta nevada com aurora boreal | Alpendre OS Project |
 | Fundo do oceano | Alpendre OS Project |
-| Green Line | Alpendre OS Project |
 | Ilha flutuante no espaço sideral | Alpendre OS Project |
 | Orla tropical ao entardecer | Alpendre OS Project |
 | Portal na floresta | Alpendre OS Project |

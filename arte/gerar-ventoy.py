@@ -36,7 +36,7 @@ MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 W, H = 1920, 1080
 
 TEMAS = ["aurora", "bibliotecadia", "bibliotecanoite", "cidadefuturista", "cidadegotica", "colina",
-         "dunas", "greenline", "ilhaflutuante", "oceano", "orla", "portaencantada", "portalinferno", "tunel"]
+         "dunas", "ilhaflutuante", "oceano", "orla", "portaencantada", "portalinferno", "tunel"]
 
 # menu (px em 1920x1080): 13 entradas visíveis
 MX, MY, MW = 150, 270, 620

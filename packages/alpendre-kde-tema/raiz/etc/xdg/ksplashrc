@@ -1,0 +1,6 @@
+# Alpendre OS: sem tela de abertura depois da senha (decidido em 26/12/2026). A tela do computador
+# ligando, preta com o logo do fabricante, é outra: pacote alpendre-plymouth.
+# O [$i] trava o valor: sem ele, o tema global do KDE liga a tela de novo.
+[KSplash]
+Engine[$i]=none
+Theme[$i]=None
