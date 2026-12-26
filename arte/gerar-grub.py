@@ -28,10 +28,13 @@ NOTO = "/usr/share/fonts/truetype/noto"
 DEJAVU = "/usr/share/fonts/truetype/dejavu"
 W, H = 1920, 1080
 
-# menu (px em 1920x1080), igual ao do Ventoy: 13 entradas visíveis
-MX, MY, MW = 150, 270, 620
+# menu (px em 1920x1080), igual ao do Ventoy: 13 entradas visíveis. Só a largura é outra: os nomes são
+# mais compridos ("Experimentar ou instalar o Alpendre OS 27.04 Brandemburgo dev 11") e a letra não
+# encolhe nas telas menores; por isso ela é fixa em pixels, e não em %
+MX, MY = 150, 270
 ITEM_H, ESP, ICONE = 44, 4, 26
 FONTE, FONTE_SEL, FONTE_CONTAGEM = 20, 22, 18
+LARGURA = "820"
 ITENS = 13
 MENU_H = ITENS * ITEM_H + (ITENS - 1) * ESP
 CONTAGEM_Y = MY + MENU_H + 24
@@ -138,7 +141,7 @@ terminal-border: "0"
 + boot_menu {{
   left = {pct(MX, W)}
   top = {pct(MY, H)}
-  width = {pct(MW, W)}
+  width = {LARGURA}
   height = {pct(MENU_H, H)}
   item_font = "Noto Sans Regular {FONTE}"
   item_color = "#aeb8c2"
@@ -157,7 +160,7 @@ terminal-border: "0"
 + label {{
   left = {pct(MX + 10, W)}
   top = {pct(CONTAGEM_Y, H)}
-  width = {pct(MW, W)}
+  width = {LARGURA}
   align = "left"
   id = "__timeout__"
   text = "Iniciando em %d s"

@@ -14,7 +14,7 @@ terminal-border: "0"
 + boot_menu {
   left = 7%+16
   top = 25%
-  width = 32%+6
+  width = 820
   height = 57%+5
   item_font = "Noto Sans Regular 20"
   item_color = "#aeb8c2"
@@ -33,7 +33,7 @@ terminal-border: "0"
 + label {
   left = 8%+7
   top = 84%+7
-  width = 32%+6
+  width = 820
   align = "left"
   id = "__timeout__"
   text = "Iniciando em %d s"
