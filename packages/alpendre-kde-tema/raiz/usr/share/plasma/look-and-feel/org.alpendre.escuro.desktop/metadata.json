@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Alpendre OS Project" } ],
+        "Category": "",
+        "Description": "Tema escuro do Alpendre OS: janelas, painel e menu escuros",
+        "Id": "org.alpendre.escuro.desktop",
+        "License": "GPLv2+",
+        "Name": "Alpendre Escuro",
+        "Website": "https://github.com/1tbps/alpendre-componentes"
+    }
+}

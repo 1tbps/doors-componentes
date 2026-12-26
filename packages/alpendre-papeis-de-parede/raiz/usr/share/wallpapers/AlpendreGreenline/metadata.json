@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreGreenline",
+    "Name": "Alpendre — Green Line",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

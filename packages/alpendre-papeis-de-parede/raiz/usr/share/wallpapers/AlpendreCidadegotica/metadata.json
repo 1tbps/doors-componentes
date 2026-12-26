@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreCidadegotica",
+    "Name": "Alpendre — Cidade gótica na névoa",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

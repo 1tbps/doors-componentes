@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Patrimônio do computador
+Comment=Número de patrimônio que aparece na etiqueta do papel de parede
+Exec=alpendre-patrimonio
+Icon=alpendre-patrimonio
+Categories=System;Settings;
+Keywords=patrimônio;patrimonio;etiqueta;bginfo;

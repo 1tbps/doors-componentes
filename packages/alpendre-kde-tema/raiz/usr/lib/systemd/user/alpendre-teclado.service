@@ -1,0 +1,12 @@
+[Unit]
+Description=Alpendre OS: lembra o último layout de teclado do usuário
+PartOf=graphical-session.target
+# Na saída a ordem se inverte: guarda o layout com o KWin e o D-Bus ainda no ar
+After=plasma-kwin_wayland.service dbus.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/lib/alpendre/teclado-lembrar restaurar
+ExecStop=-/usr/lib/alpendre/teclado-lembrar guardar
+TimeoutStopSec=8

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Alpendre OS: etiqueta do computador
+Comment=Nome do computador, IP e patrimônio no canto do papel de parede
+TryExec=conky
+Exec=conky -q -c /usr/share/alpendre/etiqueta/conky.conf
+OnlyShowIn=COSMIC;X-Cinnamon;
+NoDisplay=true

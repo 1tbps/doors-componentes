@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "KDE Visual Design Group e Alpendre OS" } ],
+        "Category": "",
+        "Description": "Breeze mais translúcido (painel, menus e dicas com efeito de vidro); segue o esquema de cores",
+        "EnabledByDefault": true,
+        "Id": "alpendre",
+        "License": "LGPL",
+        "Name": "Alpendre",
+        "Website": "https://github.com/1tbps/alpendre-componentes"
+    },
+    "X-Plasma-API": "5.0"
+}

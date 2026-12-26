@@ -1,0 +1,14 @@
+Package: alpendre-plymouth
+Version: 2026.12.20.1
+Architecture: all
+Maintainer: Alpendre OS Project <noreply@alpendre-os.invalid>
+Section: x11
+Priority: optional
+Depends: plymouth, plymouth-label, plymouth-theme-spinner | plymouth-themes, fonts-noto-core
+Homepage: https://github.com/1tbps/alpendre-componentes
+Description: tela de inicialização do Alpendre OS (Plymouth)
+ Fundo preto com o logo do fabricante do computador no centro (o mesmo que a BIOS mostra, lido da
+ tabela BGRT do UEFI, sem a tela piscar) e o nome Alpendre OS embaixo, com um brilho passando pelas
+ letras e a porta do Alpendre ao lado. Sem logo do fabricante (máquina virtual, PC montado), aparece a porta do Alpendre no centro.
+ Mostra a barra de progresso da verificação do pendrive e pede a senha do disco quando ele é
+ criptografado. Aparece em Configurações do sistema > Tela de inicialização.

@@ -5,7 +5,7 @@
 # Fernando aprovou em 09/12), com destino na pasta do pacote; se falhar, segue sem o Colloid.
 #   scripts/icones-extras.sh <raiz>
 set -euo pipefail; umask 022
-RAIZ=${1:?uso: icones-extras.sh <raiz>}; D=$RAIZ/usr/share/icons; DOC=$RAIZ/usr/share/doc/doors-icones-extras
+RAIZ=${1:?uso: icones-extras.sh <raiz>}; D=$RAIZ/usr/share/icons; DOC=$RAIZ/usr/share/doc/alpendre-icones-extras
 KORA_COMMIT=ff8ee3ce96b7a7a27fb9db8a2c872840bb05a96e   # bikass/kora (GPL-3.0)
 COLLOID_COMMIT=ceac6608ecd0e40025cbc2ebbd32bf0e0f4ebc6a # vinceliuice/Colloid-icon-theme (GPL-3.0)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

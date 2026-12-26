@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreBibliotecanoite",
+    "Name": "Alpendre — Biblioteca mágica (noite)",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

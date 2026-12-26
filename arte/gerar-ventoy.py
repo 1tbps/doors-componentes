@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gera os temas do Ventoy do Doors OS (um por papel de parede: themes/doors-<papel>).
+"""Gera os temas do Ventoy do Alpendre OS (um por papel de parede: themes/alpendre-<papel>).
 
-Uso: python3 -I arte/gerar-ventoy.py <repo doors-componentes> <pasta de saída> <pasta de ícones do distro-grub-themes>
+Uso: python3 -I arte/gerar-ventoy.py <repo alpendre-componentes> <pasta de saída> <pasta de ícones do distro-grub-themes>
   ex.: python3 -I arte/gerar-ventoy.py . /media/.../Ventoy/ventoy/themes /caminho/distro-grub-themes/assets/icons
 Os ícones que faltam no distro-grub-themes (bazzite, cachyos, proxmox, tuxedo) ficam, brancos,
 em arte/fontes/icones-ventoy e têm prioridade.
@@ -11,17 +11,17 @@ Visual combinado em 20/12/2026 (testado no pendrive): sem painel; uma sombra sua
 esquerda e some aos poucos, só para o texto ficar legível em qualquer papel. Seleção em branco
 translúcido sem borda, com a fonte um pouco maior (22 contra 20); o GRUB não tem tamanho de ícone
 só para o item selecionado, por isso o aumento é discreto. Os ícones do distro-grub-themes
-(brancos) são tingidos com a cor de cada marca; o do Doors é o próprio logo. Embaixo à esquerda,
+(brancos) são tingidos com a cor de cada marca; o do Alpendre é o próprio logo. Embaixo à esquerda,
 como no tema original do Ventoy: a linha de teclas de atalho (o Ventoy preenche @VTOY_HOTKEY_TIP@
 no idioma escolhido) e os avisos de modo ligado (Memdisk, ISO raw, GRUB2, WIMBOOT).
 
-As fontes vão para <saída>/doors-comum e o ventoy.json precisa listá-las (o Ventoy não carrega
+As fontes vão para <saída>/alpendre-comum e o ventoy.json precisa listá-las (o Ventoy não carrega
 as .pf2 da pasta do tema), além de apontar os theme.txt:
-  "theme": {"file": ["/ventoy/themes/doors-aurora/theme.txt", ...], "gfxmode": "max",
-            "fonts": ["/ventoy/themes/doors-comum/noto-sans-22.pf2",
-                      "/ventoy/themes/doors-comum/noto-sans-20.pf2",
-                      "/ventoy/themes/doors-comum/noto-sans-18.pf2",
-                      "/ventoy/themes/doors-comum/dejavu-sans-mono-16.pf2"]}
+  "theme": {"file": ["/ventoy/themes/alpendre-aurora/theme.txt", ...], "gfxmode": "max",
+            "fonts": ["/ventoy/themes/alpendre-comum/noto-sans-22.pf2",
+                      "/ventoy/themes/alpendre-comum/noto-sans-20.pf2",
+                      "/ventoy/themes/alpendre-comum/noto-sans-18.pf2",
+                      "/ventoy/themes/alpendre-comum/dejavu-sans-mono-16.pf2"]}
   (o mesmo em "theme_uefi")
 """
 import os, subprocess, sys
@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 
 R, SAIDA, ICONES = (os.path.abspath(a) for a in sys.argv[1:4])
 EXTRAS = f"{R}/arte/fontes/icones-ventoy"
-PAPEIS = f"{R}/packages/doors-papeis-de-parede/raiz/usr/share/wallpapers"
+PAPEIS = f"{R}/packages/alpendre-papeis-de-parede/raiz/usr/share/wallpapers"
 LOGO = f"{R}/arte/logos/logo-256.png"
 NOTO = "/usr/share/fonts/truetype/noto"
 MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
@@ -80,7 +80,7 @@ def tingir(src, cor):
 
 
 def fundo(nome):
-    pasta = next(p for p in os.listdir(PAPEIS) if p.lower() == f"doors{nome}")
+    pasta = next(p for p in os.listdir(PAPEIS) if p.lower() == f"alpendre{nome}")
     img = ImageOps.fit(Image.open(f"{PAPEIS}/{pasta}/contents/images/5120x2880.jpg").convert("RGB"),
                        (W, H), Image.LANCZOS)
     img = ImageEnhance.Brightness(img).enhance(0.9).convert("RGBA")
@@ -92,13 +92,13 @@ def fundo(nome):
     camada.putalpha(sombra.resize((W, H)))
     img = Image.alpha_composite(img, camada)
     img.alpha_composite(Image.open(LOGO).convert("RGBA").resize((44, 44), Image.LANCZOS), (MX + 10, 160))
-    ImageDraw.Draw(img).text((MX + 68, 182), "Doors OS", fill="#eef2f6", anchor="lm",
+    ImageDraw.Draw(img).text((MX + 68, 182), "Alpendre OS", fill="#eef2f6", anchor="lm",
                              font=ImageFont.truetype(f"{NOTO}/NotoSans-Regular.ttf", 30))
     return img.convert("RGB")
 
 
-TEMA = f"""# Doors OS para o Ventoy (gerado por arte/gerar-ventoy.py; não edite à mão)
-# Fontes em ../doors-comum, carregadas pelo ventoy.json. Ícones: distro-grub-themes (GPL-3.0), tingidos.
+TEMA = f"""# Alpendre OS para o Ventoy (gerado por arte/gerar-ventoy.py; não edite à mão)
+# Fontes em ../alpendre-comum, carregadas pelo ventoy.json. Ícones: distro-grub-themes (GPL-3.0), tingidos.
 title-text: ""
 desktop-image: "background.jpg"
 desktop-color: "#0b0f16"
@@ -173,10 +173,10 @@ for pasta in (ICONES, EXTRAS):
         if arq.endswith(".png"):
             c = arq[:-4]
             icones[arq] = tingir(f"{pasta}/{arq}", CORES[c]) if c in CORES else Image.open(f"{pasta}/{arq}")
-icones["doors.png"] = Image.open(LOGO).convert("RGBA").resize((64, 64), Image.LANCZOS)
+icones["alpendre.png"] = Image.open(LOGO).convert("RGBA").resize((64, 64), Image.LANCZOS)
 
 for t in TEMAS:
-    o = f"{SAIDA}/doors-{t}"
+    o = f"{SAIDA}/alpendre-{t}"
     os.makedirs(f"{o}/icons", exist_ok=True)
     fundo(t).save(f"{o}/background.jpg", quality=92, optimize=True)
     sel.crop((0, 0, CANTO, ITEM_H)).save(f"{o}/select_w.png")
@@ -186,9 +186,9 @@ for t in TEMAS:
         im.save(f"{o}/icons/{arq}")
     open(f"{o}/theme.txt", "w").write(TEMA)
 
-os.makedirs(f"{SAIDA}/doors-comum", exist_ok=True)
+os.makedirs(f"{SAIDA}/alpendre-comum", exist_ok=True)
 for tam in (FONTE_SEL, FONTE, FONTE_CONTAGEM):
-    subprocess.run(["grub-mkfont", "-s", str(tam), "-o", f"{SAIDA}/doors-comum/noto-sans-{tam}.pf2",
+    subprocess.run(["grub-mkfont", "-s", str(tam), "-o", f"{SAIDA}/alpendre-comum/noto-sans-{tam}.pf2",
                     f"{NOTO}/NotoSans-Regular.ttf"], check=True)
-subprocess.run(["grub-mkfont", "-s", "16", "-o", f"{SAIDA}/doors-comum/dejavu-sans-mono-16.pf2", MONO], check=True)
+subprocess.run(["grub-mkfont", "-s", "16", "-o", f"{SAIDA}/alpendre-comum/dejavu-sans-mono-16.pf2", MONO], check=True)
 print(SAIDA)

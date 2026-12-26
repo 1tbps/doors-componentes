@@ -1,0 +1,14 @@
+Package: alpendre-grub-tema
+Version: 2026.12.20
+Architecture: all
+Maintainer: Alpendre OS Project <noreply@alpendre-os.invalid>
+Section: x11
+Priority: optional
+Depends: grub-common
+Homepage: https://github.com/1tbps/alpendre-componentes
+Description: tema do menu do GRUB do Alpendre OS
+ O mesmo visual dos temas do Ventoy do Alpendre: fundo Túnel subterrâneo antigo
+ com uma sombra suave à esquerda, sem painel, seleção em branco translúcido, o
+ logo do Alpendre OS e os textos em português. Cada sistema do dual boot aparece
+ com o seu ícone na cor da marca (Windows, outras distribuições). Usado no menu
+ do pendrive e, com dual boot, no do sistema instalado.

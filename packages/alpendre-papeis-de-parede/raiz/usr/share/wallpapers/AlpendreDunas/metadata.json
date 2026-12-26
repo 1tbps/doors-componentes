@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreDunas",
+    "Name": "Alpendre — Dunas do deserto ao pôr do sol",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

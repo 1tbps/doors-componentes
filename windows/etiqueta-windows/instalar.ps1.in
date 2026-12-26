@@ -1,5 +1,5 @@
 <#
-  Doors: etiqueta do computador para Windows 10 e 11.
+  Alpendre: etiqueta do computador para Windows 10 e 11.
   Mostra no canto da tela, atras das janelas, para todos os usuarios (inclusive
   os do dominio): nome do computador, Patrimonio, IP, dominio, usuario e Service Tag.
 
@@ -13,14 +13,14 @@
   com o compilador que ja vem no Windows (.NET Framework 4).
 
   O que ele faz:
-    C:\Program Files\Doors\Etiqueta\DoorsEtiqueta.exe   o programa
-    C:\ProgramData\Doors\info-maquina.conf             o que aparece (nao e trocado se ja existir)
-    C:\ProgramData\Doors\info-maquina-campo            o Patrimonio
-    HKLM\...\Run\DoorsEtiqueta                          abre no login de todos os usuarios
+    C:\Program Files\Alpendre\Etiqueta\AlpendreEtiqueta.exe   o programa
+    C:\ProgramData\Alpendre\info-maquina.conf             o que aparece (nao e trocado se ja existir)
+    C:\ProgramData\Alpendre\info-maquina-campo            o Patrimonio
+    HKLM\...\Run\AlpendreEtiqueta                          abre no login de todos os usuarios
     Menu Iniciar > "Patrimonio do computador"           para trocar o Patrimonio
 
   Gerado por build.sh (https://github.com/1tbps/etiqueta-windows).
-  Nao edite este arquivo: edite DoorsEtiqueta.cs, info-maquina.conf ou instalar.ps1.in.
+  Nao edite este arquivo: edite AlpendreEtiqueta.cs, info-maquina.conf ou instalar.ps1.in.
 #>
 param(
     [string]$Patrimonio,
@@ -30,14 +30,14 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Versao = '@VERSAO@'
-# o programa (DoorsEtiqueta.cs), a configuracao (info-maquina.conf) e o icone, em base64
+# o programa (AlpendreEtiqueta.cs), a configuracao (info-maquina.conf) e o icone, em base64
 $CodigoBase64 = '@CODIGO@'
 $ConfBase64 = '@CONF@'
 $IconeBase64 = '@ICONE@'
 
-$Pasta = Join-Path $env:ProgramFiles 'Doors\Etiqueta'
-$Exe = Join-Path $Pasta 'DoorsEtiqueta.exe'
-$Dados = Join-Path $env:ProgramData 'Doors'
+$Pasta = Join-Path $env:ProgramFiles 'Alpendre\Etiqueta'
+$Exe = Join-Path $Pasta 'AlpendreEtiqueta.exe'
+$Dados = Join-Path $env:ProgramData 'Alpendre'
 $Conf = Join-Path $Dados 'info-maquina.conf'
 $ChaveRun = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
 $Atalho = Join-Path $env:ProgramData ('Microsoft\Windows\Start Menu\Programs\Patrim' + [char]0x00F4 + 'nio do computador.lnk')
@@ -62,11 +62,11 @@ if (-not $admin) {
 }
 
 # --- fecha a etiqueta aberta (de todos os usuarios) para poder trocar o programa
-Get-Process DoorsEtiqueta -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process AlpendreEtiqueta -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
 
 if ($Desinstalar) {
-    Remove-ItemProperty -Path $ChaveRun -Name DoorsEtiqueta -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $ChaveRun -Name AlpendreEtiqueta -ErrorAction SilentlyContinue
     Remove-Item $Atalho -Force -ErrorAction SilentlyContinue
     Remove-Item $Pasta -Recurse -Force -ErrorAction SilentlyContinue
     $pai = Split-Path $Pasta
@@ -93,12 +93,12 @@ if (-not (Test-Path $csc)) {
     return
 }
 
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ('doors-etiqueta-' + [guid]::NewGuid().ToString('N'))
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('alpendre-etiqueta-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-    $cs = Join-Path $tmp 'DoorsEtiqueta.cs'
-    $ico = Join-Path $tmp 'doors.ico'
-    $saida = Join-Path $tmp 'DoorsEtiqueta.exe'
+    $cs = Join-Path $tmp 'AlpendreEtiqueta.cs'
+    $ico = Join-Path $tmp 'alpendre.ico'
+    $saida = Join-Path $tmp 'AlpendreEtiqueta.exe'
     [IO.File]::WriteAllBytes($cs, [Convert]::FromBase64String($CodigoBase64))
     [IO.File]::WriteAllBytes($ico, [Convert]::FromBase64String($IconeBase64))
     Dizer 'Compilando a etiqueta...'
@@ -116,7 +116,7 @@ try {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-# --- C:\ProgramData\Doors: todos leem, so administrador muda (o Patrimonio fica aqui)
+# --- C:\ProgramData\Alpendre: todos leem, so administrador muda (o Patrimonio fica aqui)
 New-Item -ItemType Directory -Path $Dados -Force | Out-Null
 & icacls.exe $Dados /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /T /Q | Out-Null
 if (-not (Test-Path $Conf)) {
@@ -124,7 +124,7 @@ if (-not (Test-Path $Conf)) {
 }
 
 # --- abre no login de todos os usuarios
-New-ItemProperty -Path $ChaveRun -Name DoorsEtiqueta -Value "`"$Exe`"" -PropertyType String -Force | Out-Null
+New-ItemProperty -Path $ChaveRun -Name AlpendreEtiqueta -Value "`"$Exe`"" -PropertyType String -Force | Out-Null
 
 # --- atalho no menu Iniciar para trocar o Patrimonio
 try {

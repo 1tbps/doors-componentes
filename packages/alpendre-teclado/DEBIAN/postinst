@@ -1,0 +1,5 @@
+#!/bin/sh
+# Na instalação e a cada atualização do xkb-data (DEBIAN/triggers)
+set -e
+case "$1" in configure|triggered) /usr/lib/alpendre/teclado-ordinais por || true ;; esac
+exit 0

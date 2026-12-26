@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+if [ "$1" = purge ] || [ "$1" = remove ]; then
+  rm -rf /usr/share/alpendre/kde-menu /var/lib/alpendre/fotos-login
+  grep -l "^# Alpendre OS: cópia de" /usr/local/share/applications/*.desktop 2>/dev/null | xargs -r rm -f
+  rm -f /etc/sddm.conf.d/20-alpendre-tema.conf
+  rm -rf /usr/share/icons/Alpendre/scalable/preferences /usr/share/icons/AlpendreEscuro/scalable/preferences   # links do icones-completar
+fi
+exit 0

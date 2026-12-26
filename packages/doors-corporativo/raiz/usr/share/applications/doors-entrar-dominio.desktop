@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Entrar no domínio
-Comment=Usar as contas da rede Windows (Active Directory) neste computador
-Exec=/usr/sbin/doors-entrar-dominio
-Terminal=false
-Icon=network-workgroup
-Categories=System;Settings;
-Keywords=domínio;dominio;AD;Active Directory;winbind;Samba;Windows;rede;empresa;

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreOrla",
+    "Name": "Alpendre — Orla tropical ao entardecer",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

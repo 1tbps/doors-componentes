@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendrePortalinferno",
+    "Name": "Alpendre — Portal no Inferno",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

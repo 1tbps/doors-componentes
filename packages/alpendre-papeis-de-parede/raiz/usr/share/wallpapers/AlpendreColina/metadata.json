@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreColina",
+    "Name": "Alpendre — Colina ensolarada",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

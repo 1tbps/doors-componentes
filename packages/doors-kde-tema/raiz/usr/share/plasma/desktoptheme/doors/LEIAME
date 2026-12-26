@@ -1,4 +1,0 @@
-Doors OS: estilo do Plasma "Doors". Só traz as versões translúcidas do painel, das janelas
-de menu/diálogo e das dicas do Breeze (libplasma 6.7.5), com o preenchimento a 70% em vez de 85%:
-o desfoque do KWin aparece mais (efeito de vidro). Todo o resto vem do Breeze ("default").
-Sem desfoque/3D o Plasma usa as versões opacas do Breeze, como sempre.

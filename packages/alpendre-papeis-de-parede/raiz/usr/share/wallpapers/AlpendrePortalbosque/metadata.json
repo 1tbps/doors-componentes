@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendrePortalbosque",
+    "Name": "Alpendre — Portal no bosque noturno",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

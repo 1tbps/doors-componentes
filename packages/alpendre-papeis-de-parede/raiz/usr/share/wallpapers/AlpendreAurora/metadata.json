@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreAurora",
+    "Name": "Alpendre — Floresta nevada com aurora boreal",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

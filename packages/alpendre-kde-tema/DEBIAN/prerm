@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+# Chrome, Claude e outros voltam a abrir como o fabricante fez (ver /usr/lib/alpendre/apps-x11)
+if [ "$1" = remove ]; then /usr/lib/alpendre/apps-x11 --desfazer || true; fi
+exit 0

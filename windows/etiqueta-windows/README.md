@@ -1,6 +1,6 @@
 # Etiqueta do computador para Windows
 
-A mesma etiqueta do Doors OS (e do pacote `doors-etiqueta` do Zorin), para Windows 10 e 11:
+A mesma etiqueta do Alpendre OS (e do pacote `alpendre-etiqueta` do Zorin), para Windows 10 e 11:
 no canto de cima, à direita, atrás das janelas, para todos os usuários (inclusive os do domínio).
 
     NOME-DO-COMPUTADOR
@@ -33,18 +33,18 @@ do .NET Framework 4, que já vem no Windows.
 
 | | |
 |---|---|
-| `C:\Program Files\Doors\Etiqueta\DoorsEtiqueta.exe` | o programa |
-| `C:\ProgramData\Doors\info-maquina.conf` | o que aparece (mesmo formato do Doors OS; não é trocado se já existir) |
-| `%APPDATA%\Doors\info-maquina.conf` | o mesmo, só para um usuário |
-| `C:\ProgramData\Doors\info-maquina-campo` | o Patrimônio (só administrador muda) |
-| `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\DoorsEtiqueta` | abre no login de todos |
+| `C:\Program Files\Alpendre\Etiqueta\AlpendreEtiqueta.exe` | o programa |
+| `C:\ProgramData\Alpendre\info-maquina.conf` | o que aparece (mesmo formato do Alpendre OS; não é trocado se já existir) |
+| `%APPDATA%\Alpendre\info-maquina.conf` | o mesmo, só para um usuário |
+| `C:\ProgramData\Alpendre\info-maquina-campo` | o Patrimônio (só administrador muda) |
+| `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\AlpendreEtiqueta` | abre no login de todos |
 | Menu Iniciar > Patrimônio do computador | troca o Patrimônio (pede administrador) |
 
-Linha de comando: `DoorsEtiqueta.exe /patrimonio` (janela), `/gravar 1234567890123`,
+Linha de comando: `AlpendreEtiqueta.exe /patrimonio` (janela), `/gravar 1234567890123`,
 `/apagar` (como administrador) e `/todos` (mostra todos os valores numa janela).
 
 ## Para quem mexe no código
 
-`DoorsEtiqueta.cs` (C# 5, para o compilador que vem no Windows), `info-maquina.conf` e
-`instalar.ps1.in` são os fontes. `sh build.sh` (ícone a partir de `doors-logo-256.png`) gera `instalar-etiqueta-windows.ps1`, que vai
+`AlpendreEtiqueta.cs` (C# 5, para o compilador que vem no Windows), `info-maquina.conf` e
+`instalar.ps1.in` são os fontes. `sh build.sh` (ícone a partir de `alpendre-logo-256.png`) gera `instalar-etiqueta-windows.ps1`, que vai
 no repositório para dar para baixar direto.

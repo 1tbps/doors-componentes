@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# o ícone do botão do menu é escolhido neste arquivo do Mint; o nosso é feito pelo /usr/lib/alpendre/cinnamon-menu
+f=/usr/share/cinnamon/applets/menu@cinnamon.org/settings-override.json
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+  dpkg-divert --package alpendre-cinnamon-tema --add --rename --divert "$f.mint" "$f" >/dev/null
+fi
+exit 0

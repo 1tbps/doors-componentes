@@ -1,0 +1,24 @@
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=AlpendreClaro
+
+[kdeglobals][Icons]
+Theme=Alpendre
+
+[plasmarc][Theme]
+name=alpendre
+
+[Wallpaper]
+Image=AlpendreBibliotecadia
+
+[kcminputrc][Mouse]
+cursorTheme=Bibata-Modern-Classic
+
+[kwinrc][org.kde.kdecoration2]
+library=sierrabreezeenhanced
+theme=Sierra Breeze Enhanced
+
+[ksplashrc][KSplash]
+Theme=org.alpendre.claro.desktop

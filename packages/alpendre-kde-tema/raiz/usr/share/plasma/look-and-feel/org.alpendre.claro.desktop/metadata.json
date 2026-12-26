@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Alpendre OS Project" } ],
+        "Category": "",
+        "Description": "Tema claro do Alpendre OS: janelas, painel e menu claros, destaque azul",
+        "Id": "org.alpendre.claro.desktop",
+        "License": "GPLv2+",
+        "Name": "Alpendre Claro",
+        "Website": "https://github.com/1tbps/alpendre-componentes"
+    }
+}

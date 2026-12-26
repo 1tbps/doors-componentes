@@ -1,4 +1,0 @@
-#!/bin/sh
-set -e
-if [ "$1" = remove ]; then /usr/lib/doors/teclado-ordinais tirar || true; fi
-exit 0

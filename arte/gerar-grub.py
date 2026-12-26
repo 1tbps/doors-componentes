@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Gera o tema do GRUB do Doors OS (pacote doors-grub-tema): menu do pendrive e, com dual boot, do
+"""Gera o tema do GRUB do Alpendre OS (pacote alpendre-grub-tema): menu do pendrive e, com dual boot, do
 sistema instalado.
 
-Uso: python3 -I arte/gerar-grub.py <repo doors-componentes> <pasta de ícones do distro-grub-themes>
+Uso: python3 -I arte/gerar-grub.py <repo alpendre-componentes> <pasta de ícones do distro-grub-themes>
   ex.: python3 -I arte/gerar-grub.py . /caminho/distro-grub-themes/assets/icons
 Precisa de PIL (python3-pil), grub-mkfont (grub-common) e das fontes Noto Sans, DejaVu Sans e
 DejaVu Sans Mono.
 
-Visual igual ao dos temas do Ventoy do Doors (arte/gerar-ventoy.py, combinado em 20/12/2026 e testado
+Visual igual ao dos temas do Ventoy do Alpendre (arte/gerar-ventoy.py, combinado em 20/12/2026 e testado
 no pendrive), com o fundo Túnel subterrâneo antigo: sem painel; uma sombra suave vem da esquerda e
 some aos poucos, só para o texto ficar legível. Seleção em branco translúcido sem borda, com a fonte
 um pouco maior (22 contra 20). Os ícones do distro-grub-themes (brancos) são tingidos com a cor de
-cada marca; o do Doors é o próprio logo. Embaixo à esquerda, no lugar da linha de atalhos do Ventoy,
+cada marca; o do Alpendre é o próprio logo. Embaixo à esquerda, no lugar da linha de atalhos do Ventoy,
 as teclas do GRUB (vão prontas no fundo: a Noto Sans não tem as setas).
 Tudo é medido em 1920x1080 (o GRUB estica o fundo; as posições vão em %).
 """
@@ -21,8 +21,8 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 R = os.path.abspath(sys.argv[1])
 ICONES = sys.argv[2]
 EXTRAS = f"{R}/arte/fontes/icones-ventoy"
-OUT = f"{R}/packages/doors-grub-tema/raiz/usr/share/grub/themes/doors"
-FUNDO = f"{R}/packages/doors-papeis-de-parede/raiz/usr/share/wallpapers/DoorsTunel/contents/images/5120x2880.jpg"
+OUT = f"{R}/packages/alpendre-grub-tema/raiz/usr/share/grub/themes/alpendre"
+FUNDO = f"{R}/packages/alpendre-papeis-de-parede/raiz/usr/share/wallpapers/AlpendreTunel/contents/images/5120x2880.jpg"
 LOGO = f"{R}/arte/logos/logo-256.png"
 NOTO = "/usr/share/fonts/truetype/noto"
 DEJAVU = "/usr/share/fonts/truetype/dejavu"
@@ -86,7 +86,7 @@ camada.putalpha(sombra.resize((W, H)))
 img = Image.alpha_composite(img, camada)
 img.alpha_composite(Image.open(LOGO).convert("RGBA").resize((44, 44), Image.LANCZOS), (MX + 10, 160))
 d = ImageDraw.Draw(img)
-d.text((MX + 68, 182), "Doors OS", fill="#eef2f6", anchor="lm",
+d.text((MX + 68, 182), "Alpendre OS", fill="#eef2f6", anchor="lm",
        font=ImageFont.truetype(f"{NOTO}/NotoSans-Regular.ttf", 30))
 f_tec = ImageFont.truetype(f"{NOTO}/NotoSans-Regular.ttf", FONTE_CONTAGEM)
 f_setas = ImageFont.truetype(f"{DEJAVU}/DejaVuSans.ttf", FONTE_CONTAGEM)
@@ -104,8 +104,8 @@ sel.crop((0, 0, CANTO, ITEM_H)).save(f"{OUT}/select_w.png")
 sel.crop((CANTO, 0, CANTO + 1, ITEM_H)).save(f"{OUT}/select_c.png")
 sel.crop((CANTO + 1, 0, sel.width, ITEM_H)).save(f"{OUT}/select_e.png")
 
-# --- ícones: o Doors (classe "doors", que o GRUB tira do nome do sistema) + os do distro-grub-themes
-Image.open(LOGO).convert("RGBA").resize((64, 64), Image.LANCZOS).save(f"{OUT}/icons/doors.png")
+# --- ícones: o Alpendre (classe "alpendre", que o GRUB tira do nome do sistema) + os do distro-grub-themes
+Image.open(LOGO).convert("RGBA").resize((64, 64), Image.LANCZOS).save(f"{OUT}/icons/alpendre.png")
 for c in CLASSES:
     o = next((p for p in (f"{EXTRAS}/{c}.png", f"{ICONES}/{c}.png") if os.path.exists(p)), None)
     if not o:
@@ -122,8 +122,8 @@ subprocess.run(["grub-mkfont", "-s", "16", "-o", f"{OUT}/dejavu-sans-mono-16.pf2
                 f"{DEJAVU}/DejaVuSansMono.ttf"], check=True)
 
 # --- theme.txt
-tema = f"""# Doors OS: tema do GRUB (gerado por arte/gerar-grub.py; não edite à mão)
-# Mesmo visual dos temas do Ventoy do Doors. Fundo: Túnel subterrâneo antigo (Doors OS Project).
+tema = f"""# Alpendre OS: tema do GRUB (gerado por arte/gerar-grub.py; não edite à mão)
+# Mesmo visual dos temas do Ventoy do Alpendre. Fundo: Túnel subterrâneo antigo (Alpendre OS Project).
 # Ícones: distro-grub-themes (GPL-3.0), tingidos.
 title-text: ""
 desktop-image: "background.jpg"

@@ -1,0 +1,16 @@
+Package: alpendre-etiqueta
+Version: 2026.12.23
+Architecture: all
+Maintainer: Alpendre OS Project <noreply@alpendre-os.invalid>
+Section: admin
+Priority: optional
+Depends: iproute2
+Recommends: kdialog | zenity, pkexec, network-manager
+Suggests: conky-std
+Homepage: https://github.com/1tbps/alpendre-componentes
+Description: etiqueta do computador no papel de parede (Alpendre OS)
+ Mostra no canto da área de trabalho o nome do computador e o que estiver em
+ /etc/alpendre/info-maquina.conf (Patrimônio, IP, domínio, usuário, número de
+ série...), como o BGInfo do Windows. Traz o widget do KDE Plasma, o
+ alpendre-info-maquina (usado também pelo conky no COSMIC e no Cinnamon) e o
+ "Patrimônio do computador" para gravar o número de patrimônio.

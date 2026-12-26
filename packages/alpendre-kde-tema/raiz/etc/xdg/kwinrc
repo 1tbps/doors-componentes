@@ -1,0 +1,52 @@
+# Alpendre OS: padrões do KWin para usuários novos.
+# Transparência e Desfoque ligados (o painel translúcido desfoca o que está atrás).
+# Janelas sem borda grossa, com botões redondos estilo macOS (pacote alpendre-kwin-botoes; sem ele o
+# KWin usa o Breeze). Contorno colorido e cantos arredondados: efeito "Rounded Corners"
+# (pacote alpendre-kwin-cantos).
+[Plugins]
+blurEnabled=true
+translucencyEnabled=true
+kwin4_effect_shapecornersEnabled=true
+# Janelas maximizadas com espaço em volta, estilo macOS (script alpendre-espaco-janelas)
+alpendre-espaco-janelasEnabled=true
+# Cada programa volta na posição e no tamanho em que estava (script alpendre-lembrar-janelas)
+alpendre-lembrar-janelasEnabled=true
+
+# library é o nome do arquivo do plugin (sierrabreezeenhanced.so); com outro nome o KWin cai no Breeze
+[org.kde.kdecoration2]
+library=sierrabreezeenhanced
+theme=Sierra Breeze Enhanced
+BorderSize=None
+BorderSizeAuto=false
+
+# Sem contorno (pedido do Fernando, 09/12): só os cantos arredondados. Os valores de cor abaixo ficam
+# para quem ligar o contorno nas Configurações.
+# Sem brilho e sem sombra colorida (deram rastro com
+# "Janelas gelatinosas").
+[Round-Corners]
+# Cantos também em janelas lado a lado e maximizadas
+DisableRoundTile=false
+DisableOutlineTile=false
+DisableRoundMaximize=false
+DisableOutlineMaximize=false
+Size=16
+InactiveCornerRadius=16
+OutlineThickness=0
+InactiveOutlineThickness=0
+ActiveOutlineUsePalette=true
+ActiveOutlineUseCustom=false
+ActiveOutlinePalette=12
+ActiveOutlineAlpha=255
+InactiveOutlineUsePalette=false
+InactiveOutlineUseCustom=true
+InactiveOutlineColor=128,128,128
+InactiveOutlineAlpha=255
+SecondOutlineThickness=0
+InactiveSecondOutlineThickness=0
+OuterOutlineThickness=0
+InactiveOuterOutlineThickness=0
+UseNativeDecorationShadows=false
+ShadowSize=0
+InactiveShadowSize=0
+ActiveShadowAlpha=0
+InactiveShadowAlpha=0

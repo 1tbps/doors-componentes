@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreBibliotecadia",
+    "Name": "Alpendre — Biblioteca mágica (dia)",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

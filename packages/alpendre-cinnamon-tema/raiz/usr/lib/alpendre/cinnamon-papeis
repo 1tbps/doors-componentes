@@ -1,0 +1,31 @@
+#!/usr/bin/python3 -I
+"""Alpendre OS: põe os papéis de parede do Alpendre (/usr/share/wallpapers/Alpendre*) na lista do Cinnamon.
+
+Roda na instalação e sempre que o alpendre-papeis-de-parede muda: os papéis novos aparecem sozinhos.
+"""
+import glob
+import json
+import os
+from xml.sax.saxutils import escape
+
+SAIDA = "/usr/share/cinnamon-background-properties/alpendre.xml"
+itens = []
+for pasta in glob.glob("/usr/share/wallpapers/Alpendre*"):
+    imagens = sorted(glob.glob(pasta + "/contents/images/*.*"), key=os.path.getsize)
+    if not imagens:
+        continue
+    try:
+        with open(pasta + "/metadata.json", encoding="utf-8") as f:
+            nome = json.load(f)["KPlugin"]["Name"]
+    except (OSError, ValueError, KeyError):
+        nome = os.path.basename(pasta)
+    itens.append((nome.split("—")[-1].strip(), imagens[-1]))
+with open(SAIDA + ".novo", "w", encoding="utf-8") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE wallpapers SYSTEM "cinnamon-wp-list.dtd">\n<wallpapers>\n')
+    for nome, imagem in sorted(itens):
+        f.write('<wallpaper deleted="false">\n  <name>%s</name>\n  <filename>%s</filename>\n'
+                '  <options>zoom</options>\n  <shade_type>solid</shade_type>\n'
+                '  <pcolor>#0f1b2d</pcolor>\n  <scolor>#0f1b2d</scolor>\n  <artist>Alpendre OS Project</artist>\n'
+                '</wallpaper>\n' % (escape(nome), escape(imagem)))
+    f.write("</wallpapers>\n")
+os.replace(SAIDA + ".novo", SAIDA)

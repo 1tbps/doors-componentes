@@ -1,32 +1,32 @@
 #!/usr/bin/env python3
-"""Gera a arte do Doors OS a partir das ilustrações do projeto + logo vetorial.
+"""Gera a arte do Alpendre OS a partir das ilustrações do projeto + logo vetorial.
 Roda DENTRO do container de build (PIL + fontes Noto): branding/renderizar.sh
 Uso: python3 -I branding/gerar-arte.py /caminho/do/repo
 
 Ilustrações: branding/fontes/papeis/*.jpg (arte do autor do projeto, 5120x2880) 
 Saídas:
-  packages/doors-os/artwork/doors-theme/   tema do desktop-base (papel de parede, bloqueio, login, GRUB)
-  packages/doors-os/artwork/backgrounds/   coleção de papéis de parede
-  packages/doors-os/artwork/wallpapers/    pacotes de papel de parede do KDE (links para backgrounds/)
-  packages/doors-os/artwork/plymouth/doors tela de inicialização (Plymouth)
-  packages/doors-os/debian/doors-artwork.links (gerado)
+  packages/alpendre-os/artwork/alpendre-theme/   tema do desktop-base (papel de parede, bloqueio, login, GRUB)
+  packages/alpendre-os/artwork/backgrounds/   coleção de papéis de parede
+  packages/alpendre-os/artwork/wallpapers/    pacotes de papel de parede do KDE (links para backgrounds/)
+  packages/alpendre-os/artwork/plymouth/alpendre tela de inicialização (Plymouth)
+  packages/alpendre-os/debian/alpendre-artwork.links (gerado)
   config/common/bootloaders/splash.svg     menu de boot da ISO live
-  config/desktop-common/.../calamares/branding/doors/{welcome,slide1..3}.png
+  config/desktop-common/.../calamares/branding/alpendre/{welcome,slide1..3}.png
 """
 import sys, os, io, json, base64, shutil
 from PIL import Image, ImageOps, ImageDraw, ImageFont, ImageEnhance
 
 R = sys.argv[1]
-ART = f"{R}/packages/doors-os/artwork"
-TH = f"{ART}/doors-theme"
+ART = f"{R}/packages/alpendre-os/artwork"
+TH = f"{ART}/alpendre-theme"
 PAP = f"{R}/branding/fontes/papeis"
-CAL = f"{R}/config/desktop-common/includes.chroot/etc/calamares/branding/doors"
+CAL = f"{R}/config/desktop-common/includes.chroot/etc/calamares/branding/alpendre"
 FONT = "Noto Sans, DejaVu Sans, sans-serif"
 NOTO = "/usr/share/fonts/truetype/noto"
 AMBER, GOLD = "#ffb84c", "#ffd27a"
 
 # chave: (arquivo relativo a branding/fontes, nome exibido); a ordem é a da coleção
-AUTOR = "Doors OS Project"
+AUTOR = "Alpendre OS Project"
 ILUSTRACOES = {
     "colina": ("papeis/colina.jpg", "Colina ensolarada"),
     "bibliotecadia": ("papeis/bibliotecadia.jpg", "Biblioteca mágica (dia)"),
@@ -85,7 +85,7 @@ def logo_svg(x, y, s, opacity=1.0):
 def wordmark(x, y, s, opacity=1.0):
     return (logo_svg(x, y, s, opacity) +
             f'<text x="{x + s * 1.18:.1f}" y="{y + s * 0.68:.1f}" font-family="{FONT}" font-weight="700" '
-            f'font-size="{s * 0.52:.1f}" fill="#f0f4f8" opacity="{opacity}">Doors OS</text>')
+            f'font-size="{s * 0.52:.1f}" fill="#f0f4f8" opacity="{opacity}">Alpendre OS</text>')
 
 
 def svg_com_foto(im, w, h, extra=""):
@@ -104,10 +104,10 @@ def bg_xml(paths):
 
 
 # ---------------------------------------------------------------- limpeza das saídas antigas
-for d in (f"{TH}/wallpaper/contents/images", f"{TH}/lockscreen/contents/images", f"{ART}/backgrounds/doors", f"{ART}/wallpapers"):
+for d in (f"{TH}/wallpaper/contents/images", f"{TH}/lockscreen/contents/images", f"{ART}/backgrounds/alpendre", f"{ART}/wallpapers"):
     shutil.rmtree(d, ignore_errors=True)
 
-T = "/usr/share/desktop-base/doors-theme"
+T = "/usr/share/desktop-base/alpendre-theme"
 # ---------------------------------------------------------------- tema (papel de parede padrão)
 WP = [(1920, 1080), (2560, 1440), (3840, 2160)]
 for w, h in WP:
@@ -119,8 +119,8 @@ for w, h in WP[:2]:
     jpg(escurecer(foto(PADRAO, w, h), 0.25), f"{TH}/lockscreen/contents/images/{w}x{h}.jpg", 86)
 put(f"{TH}/lockscreen/gnome-background.xml", bg_xml([((w, h), f"{T}/lockscreen/contents/images/{w}x{h}.jpg") for w, h in WP[:2]]))
 for k in ("wallpaper", "lockscreen"):
-    put(f"{TH}/{k}/metadata.json", json.dumps({"KPlugin": {"Id": "DoorsOS" + ("" if k == "wallpaper" else "Lockscreen"),
-        "Name": "Doors OS", "License": "Doors OS", "Authors": [{"Name": AUTOR}]}},
+    put(f"{TH}/{k}/metadata.json", json.dumps({"KPlugin": {"Id": "AlpendreOS" + ("" if k == "wallpaper" else "Lockscreen"),
+        "Name": "Alpendre OS", "License": "Alpendre OS", "Authors": [{"Name": AUTOR}]}},
         ensure_ascii=False, indent=4) + "\n")
 
 # login (LightDM/slick-greeter: background.svg; SDDM: background-nologo.svg)
@@ -128,7 +128,7 @@ login = escurecer(foto(PADRAO, 1920, 1080), 0.30)
 put(f"{TH}/login/background.svg", svg_com_foto(login, 1920, 1080, wordmark(96, 930, 72, 0.95)))
 put(f"{TH}/login/background-nologo.svg", svg_com_foto(login, 1920, 1080))
 put(f"{TH}/login/logo-text.svg", f'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80" viewBox="0 0 300 80"><defs>{LOGO_DEFS}</defs>'
-    + logo_svg(4, 4, 72) + f'<text x="88" y="54" font-family="{FONT}" font-weight="700" font-size="38" fill="#f0f4f8">Doors OS</text></svg>')
+    + logo_svg(4, 4, 72) + f'<text x="88" y="54" font-family="{FONT}" font-weight="700" font-size="38" fill="#f0f4f8">Alpendre OS</text></svg>')
 
 # GRUB do sistema instalado
 escurecer(foto(PADRAO, 1920, 1080), 0.45).save(f"{TH}/grub/grub-16x9.png")
@@ -136,26 +136,26 @@ escurecer(foto(PADRAO, 1280, 1024), 0.45).save(f"{TH}/grub/grub-4x3.png")
 
 # ---------------------------------------------------------------- coleção (todas as fotos)
 # padrão do XFCE (xfce-x.svg) aponta para a coleção: o seletor do XFCE abre a pasta da imagem
-# atual, então assim ele mostra todos os papéis de parede do Doors (não só a imagem do tema)
-links = [f"usr/share/backgrounds/doors/{PADRAO}.jpg usr/share/backgrounds/xfce/xfce-x.svg"]
+# atual, então assim ele mostra todos os papéis de parede do Alpendre (não só a imagem do tema)
+links = [f"usr/share/backgrounds/alpendre/{PADRAO}.jpg usr/share/backgrounds/xfce/xfce-x.svg"]
 xml = ['<?xml version="1.0"?>', '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">', "<wallpapers>"]
 for key, (arq, nome) in ILUSTRACOES.items():
-    jpg(foto(key, 5120, 2880), f"{ART}/backgrounds/doors/{key}.jpg", 86)
-    kid = "Doors" + key.capitalize()
-    put(f"{ART}/wallpapers/{kid}/metadata.json", json.dumps({"KPlugin": {"Id": kid, "Name": f"Doors — {nome}",
-        "License": "Doors OS", "Authors": [{"Name": AUTOR}]}},
+    jpg(foto(key, 5120, 2880), f"{ART}/backgrounds/alpendre/{key}.jpg", 86)
+    kid = "Alpendre" + key.capitalize()
+    put(f"{ART}/wallpapers/{kid}/metadata.json", json.dumps({"KPlugin": {"Id": kid, "Name": f"Alpendre — {nome}",
+        "License": "Alpendre OS", "Authors": [{"Name": AUTOR}]}},
         ensure_ascii=False, indent=2) + "\n")
-    links.append(f"usr/share/backgrounds/doors/{key}.jpg usr/share/wallpapers/{kid}/contents/images/5120x2880.jpg")
-    xml += ['  <wallpaper deleted="false">', f"    <name>Doors — {nome}</name>",
-            f"    <filename>/usr/share/backgrounds/doors/{key}.jpg</filename>", "    <options>zoom</options>", "  </wallpaper>"]
+    links.append(f"usr/share/backgrounds/alpendre/{key}.jpg usr/share/wallpapers/{kid}/contents/images/5120x2880.jpg")
+    xml += ['  <wallpaper deleted="false">', f"    <name>Alpendre — {nome}</name>",
+            f"    <filename>/usr/share/backgrounds/alpendre/{key}.jpg</filename>", "    <options>zoom</options>", "  </wallpaper>"]
 xml.append("</wallpapers>")
 for d in ("gnome-background-properties", "cinnamon-background-properties", "mate-background-properties"):
-    put(f"{ART}/{d}/doors.xml", "\n".join(xml) + "\n")
-put(f"{R}/packages/doors-os/debian/doors-artwork.links", "\n".join(links) + "\n")
+    put(f"{ART}/{d}/alpendre.xml", "\n".join(xml) + "\n")
+put(f"{R}/packages/alpendre-os/debian/alpendre-artwork.links", "\n".join(links) + "\n")
 
 cred = ["# Créditos dos papéis de parede", "",
         "Ilustrações usadas nos papéis de parede, login, GRUB, tela de inicialização, menu de boot e",
-        "instalador do Doors OS. Todas são arte original do projeto.", "",
+        "instalador do Alpendre OS. Todas são arte original do projeto.", "",
         "| Papel de parede | Autor |", "|---|---|"]
 for key, (arq, nome) in ILUSTRACOES.items():
     cred.append(f"| {nome}{' (padrão)' if key == PADRAO else ''} | {AUTOR} |")
@@ -179,7 +179,7 @@ def fonte(peso, tam):
     return ImageFont.load_default()
 
 
-LOGO_PNG = f"{CAL}/doors-logo.png"
+LOGO_PNG = f"{CAL}/alpendre-logo.png"
 
 
 def banner(key, titulo, sub, out):
@@ -195,22 +195,22 @@ def banner(key, titulo, sub, out):
     if os.path.exists(LOGO_PNG):
         lg = Image.open(LOGO_PNG).convert("RGBA").resize((76, 76), Image.LANCZOS)
         im.paste(lg, (44, 52), lg)
-    d.text((134, 66), "Doors OS", font=fonte("Bold", 38), fill=(240, 244, 248))
+    d.text((134, 66), "Alpendre OS", font=fonte("Bold", 38), fill=(240, 244, 248))
     d.text((46, 236), titulo, font=fonte("Bold", 30), fill=(240, 244, 248))
     d.text((48, 282), sub, font=fonte("Regular", 19), fill=(255, 210, 122))
     im.save(out)
 
 
-banner(PADRAO, "Simples. Aberto. Seu.", "Bem-vindo ao Doors OS", f"{CAL}/welcome.png")
+banner(PADRAO, "Simples. Aberto. Seu.", "Bem-vindo ao Alpendre OS", f"{CAL}/welcome.png")
 banner("bibliotecadia", "Instalação em poucos minutos", "Siga as etapas — o resto é automático", f"{CAL}/slide1.png")
 banner("aurora", "Seguro desde o início", "Secure Boot, atualizações assinadas e base Debian", f"{CAL}/slide2.png")
 banner("cidadefuturista", "Tudo pronto para usar", "Navegador, escritório, multimídia e loja de apps", f"{CAL}/slide3.png")
 
-# ---------------------------------------------------------------- tela de inicialização (Plymouth, tema "doors")
+# ---------------------------------------------------------------- tela de inicialização (Plymouth, tema "alpendre")
 # agora gerada por arte/gerar-plymouth.py (fundo preto, porta, nome com brilho)
 
 # ---------------------------------------------------------------- instalador: prévia da opção "software de terceiros"
-AMB = f"{R}/config/editions/desktop/includes.chroot/usr/share/doors/ambientes"
+AMB = f"{R}/config/editions/desktop/includes.chroot/usr/share/alpendre/ambientes"
 if os.path.isdir(AMB):
     w, h = 640, 400
     im = escurecer(foto(PADRAO, w, h), 0.55)
@@ -230,7 +230,7 @@ if os.path.isdir(AMB):
 
 # ---------------------------------------------------------------- logos do sistema (alternativa "vendor-logos" do desktop-base;
 # usados pela tela de login do GNOME/GDM e outros). Mesmos nomes de arquivo do debian-logos.
-VL = f"{ART}/doors-logos"
+VL = f"{ART}/alpendre-logos"
 shutil.rmtree(VL, ignore_errors=True); os.makedirs(VL)
 if os.path.exists(LOGO_PNG):
     base = Image.open(LOGO_PNG).convert("RGBA")
@@ -238,10 +238,10 @@ if os.path.exists(LOGO_PNG):
         base.resize((t, t), Image.LANCZOS).save(f"{VL}/logo-{t}.png")
         lg = base.resize((t, t), Image.LANCZOS)
         f = fonte("Bold", int(t * 0.55))
-        larg = int(ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength("Doors OS", font=f))
+        larg = int(ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength("Alpendre OS", font=f))
         im = Image.new("RGBA", (t + int(t * 0.18) + larg + 4, t), (0, 0, 0, 0))
         im.paste(lg, (0, 0), lg)
-        ImageDraw.Draw(im).text((t + int(t * 0.18), t // 2), "Doors OS", font=f, fill=(240, 244, 248, 255), anchor="lm")
+        ImageDraw.Draw(im).text((t + int(t * 0.18), t // 2), "Alpendre OS", font=f, fill=(240, 244, 248, 255), anchor="lm")
         for nome in ("logo-text", "logo-text-version"):
             im.save(f"{VL}/{nome}-{t}.png")
 shutil.copy(f"{R}/branding/fontes/icone-porta-arco.svg", f"{VL}/logo.svg")

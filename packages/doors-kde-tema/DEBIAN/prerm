@@ -1,5 +1,0 @@
-#!/bin/sh
-set -e
-# Chrome, Claude e outros voltam a abrir como o fabricante fez (ver /usr/lib/doors/apps-x11)
-if [ "$1" = remove ]; then /usr/lib/doors/apps-x11 --desfazer || true; fi
-exit 0

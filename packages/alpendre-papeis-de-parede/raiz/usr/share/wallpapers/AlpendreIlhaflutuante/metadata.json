@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreIlhaflutuante",
+    "Name": "Alpendre — Ilha flutuante no espaço sideral",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

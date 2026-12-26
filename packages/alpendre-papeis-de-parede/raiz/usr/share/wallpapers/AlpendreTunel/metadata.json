@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreTunel",
+    "Name": "Alpendre — Túnel subterrâneo antigo",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

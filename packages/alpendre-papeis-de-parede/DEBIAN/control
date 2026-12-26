@@ -1,0 +1,11 @@
+Package: alpendre-papeis-de-parede
+Version: 2026.12.23.1
+Architecture: all
+Maintainer: Alpendre OS Project <noreply@alpendre-os.invalid>
+Section: graphics
+Priority: optional
+Homepage: https://github.com/1tbps/alpendre-componentes
+Description: papéis de parede do Alpendre OS
+ Os papéis de parede do Alpendre OS (Colina ensolarada, Aurora, Oceano...) para
+ o KDE Plasma. Papéis novos chegam pelas atualizações do sistema, junto com
+ este pacote, e aparecem sozinhos em Configurações > Papel de parede.

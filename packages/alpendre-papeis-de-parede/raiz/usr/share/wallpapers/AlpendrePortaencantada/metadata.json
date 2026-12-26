@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendrePortaencantada",
+    "Name": "Alpendre — Portal na floresta",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

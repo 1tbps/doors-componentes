@@ -1,0 +1,17 @@
+{
+  "styles": [
+    {
+      "name": "Alpendre",
+      "default": "dark",
+      "dark": [
+          {"name": "blue", "color": "#2f86cf", "themes": "Alpendre-Escuro", "icons": "Mint-Y-Blue", "cursor": "Bibata-Modern-Classic", "default": "true"}
+        ],
+      "light": [
+          {"name": "blue", "color": "#2f78b5", "themes": "Alpendre-Claro", "icons": "Mint-Y-Blue", "cursor": "Bibata-Modern-Classic", "default": "true"}
+        ],
+      "mixed": [
+          {"name": "blue", "color": "#2f78b5", "themes": "Alpendre-Claro", "cinnamon": "Alpendre-Escuro", "icons": "Mint-Y-Blue", "cursor": "Bibata-Modern-Classic", "default": "true"}
+        ]
+    }
+  ]
+}

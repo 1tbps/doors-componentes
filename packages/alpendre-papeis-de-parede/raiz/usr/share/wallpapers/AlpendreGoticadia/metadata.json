@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendreGoticadia",
+    "Name": "Alpendre — Cidade gótica (dia)",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

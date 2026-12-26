@@ -15,19 +15,19 @@ apt-get update -qq && apt-get install -y -qq --no-install-recommends kwin-waylan
 kwin=$(dpkg-query -W -f '${Version}' kwin-wayland)
 kwin_sem_epoca=${kwin#*:}   # 4:6.7.4-2+b1 -> 6.7.4-2+b1
 
-# O KWin acha a decoração pelo nome do arquivo. Até 23/12/2026 os padrões do Doors pediam
+# O KWin acha a decoração pelo nome do arquivo. Até 23/12/2026 os padrões do Alpendre pediam
 # org.kde.sierrabreezeenhanced, que não existia, e as janelas saíam com o Breeze. O link atende quem já
 # entrou no sistema (o nome antigo fica guardado em ~/.config/kdedefaults/kwinrc), e a conferência
-# não deixa o nome pedido pelo doors-kde-tema se separar de novo do arquivo.
+# não deixa o nome pedido pelo alpendre-kde-tema se separar de novo do arquivo.
 botoes_conferir() {  # pasta-do-pacote
   local so pasta pedido
   so=$(find "$1" -name sierrabreezeenhanced.so -path '*/org.kde.kdecoration3/*')
   [ -n "$so" ] || { echo "ERRO: o plugin sierrabreezeenhanced.so não está no pacote" >&2; return 1; }
   pasta=$(dirname "$so")
   ln -s sierrabreezeenhanced.so "$pasta/org.kde.sierrabreezeenhanced.so" || return 1
-  for pedido in $(sed -n 's/^library=//p' "$R/packages/doors-kde-tema/raiz/etc/xdg/kwinrc" \
-      "$R"/packages/doors-kde-tema/raiz/usr/share/plasma/look-and-feel/*/contents/defaults | sort -u); do
-    [ -f "$pasta/$pedido.so" ] || { echo "ERRO: o doors-kde-tema pede a decoração $pedido, que não existe" >&2; return 1; }
+  for pedido in $(sed -n 's/^library=//p' "$R/packages/alpendre-kde-tema/raiz/etc/xdg/kwinrc" \
+      "$R"/packages/alpendre-kde-tema/raiz/usr/share/plasma/look-and-feel/*/contents/defaults | sort -u); do
+    [ -f "$pasta/$pedido.so" ] || { echo "ERRO: o alpendre-kde-tema pede a decoração $pedido, que não existe" >&2; return 1; }
   done
 }
 
@@ -37,7 +37,7 @@ compilar() {  # nome
   cmake -S "$R/packages/$nome/fonte" -B "$T/b" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF >/dev/null \
     && cmake --build "$T/b" -j"$(nproc)" >/dev/null \
     && DESTDIR="$T/pkg" cmake --install "$T/b" >/dev/null || return 1
-  if [ "$nome" = doors-kwin-botoes ]; then botoes_conferir "$T/pkg" || return 1; fi
+  if [ "$nome" = alpendre-kwin-botoes ]; then botoes_conferir "$T/pkg" || return 1; fi
   mkdir -p "$T/pkg/DEBIAN" "$T/pkg/usr/share/doc/$nome"
   cp "$R/packages/$nome/fonte/LICENSE" "$T/pkg/usr/share/doc/$nome/copyright"
   {
@@ -51,7 +51,7 @@ compilar() {  # nome
   rm -rf "$T"; echo "OK: $OUT/${nome}_${VER}_amd64.deb"
 }
 falhou=0
-for p in doors-kwin-cantos doors-kwin-botoes; do
+for p in alpendre-kwin-cantos alpendre-kwin-botoes; do
   compilar "$p" || { echo "AVISO: $p não compilou para o KWin $kwin"; falhou=1; }
 done
 exit $falhou

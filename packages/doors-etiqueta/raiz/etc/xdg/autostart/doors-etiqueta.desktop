@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Doors OS: etiqueta do computador
-Comment=Nome do computador, IP e patrimônio no canto do papel de parede
-TryExec=conky
-Exec=conky -q -c /usr/share/doors/etiqueta/conky.conf
-OnlyShowIn=COSMIC;X-Cinnamon;
-NoDisplay=true

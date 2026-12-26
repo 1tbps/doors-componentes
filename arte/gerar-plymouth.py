@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
-"""Gera as imagens da tela de inicialização (Plymouth, tema "doors", módulo two-step).
+"""Gera as imagens da tela de inicialização (Plymouth, tema "alpendre", módulo two-step).
 
-Uso (na raiz do doors-componentes):  python3 -I arte/gerar-plymouth.py
+Uso (na raiz do alpendre-componentes):  python3 -I arte/gerar-plymouth.py
 
-Como a tela funciona (doors.plymouth):
+Como a tela funciona (alpendre.plymouth):
   - no centro fica o logo do fabricante que a placa-mãe guarda (tabela BGRT do UEFI: Dell, Lenovo,
     HP...), no mesmo lugar em que a BIOS o desenhou, então a tela não pisca;
-  - sem esse logo (VM, PC montado, BIOS antiga) aparece a porta do Doors no lugar (bgrt-fallback.png);
-  - embaixo, a porta do Doors ao lado do nome "Doors OS", com um brilho passando pelas letras
+  - sem esse logo (VM, PC montado, BIOS antiga) aparece a porta do Alpendre no lugar (bgrt-fallback.png);
+  - embaixo, a porta do Alpendre ao lado do nome "Alpendre OS", com um brilho passando pelas letras
     (throbber-0001..0048.png), como o Zorin põe o logo dele embaixo do da Dell;
   - na verificação do pendrive (Ubuntu) o nome dá lugar à barra de progresso e ao texto.
 
-Arquivos gerados em packages/doors-plymouth/raiz/usr/share/plymouth/themes/doors:
+Arquivos gerados em packages/alpendre-plymouth/raiz/usr/share/plymouth/themes/alpendre:
   bgrt-fallback.png  a porta do logo (arte/logos/logo-256.png)
   throbber-NNNN.png  a porta pequena e o nome com o brilho; o Plymouth toca os quadros em 2 s, em volta:
                      metade com a faixa de luz andando, metade com o nome parado (pausa)
   entry.png, lock.png, bullet.png  campo, cadeado e bolinhas da senha do disco criptografado
-O nome.png ("Doors OS" em Noto Sans Bold, branco) e o ponto.png (bolinha da senha) são fixos.
+O nome.png ("Alpendre OS" em Noto Sans Bold, branco) e o ponto.png (bolinha da senha) são fixos.
 """
 import os
 import shutil
 from PIL import Image, ImageDraw
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PLY = f"{R}/packages/doors-plymouth/raiz/usr/share/plymouth/themes/doors"
+PLY = f"{R}/packages/alpendre-plymouth/raiz/usr/share/plymouth/themes/alpendre"
 
 # limpa os quadros antigos (o Plymouth lê todos os throbber-*.png da pasta)
 for f in os.listdir(PLY):
-    if f.startswith(("throbber-", "nome-")) or f in ("porta.png", "doors.script"):
+    if f.startswith(("throbber-", "nome-")) or f in ("porta.png", "alpendre.script"):
         os.remove(f"{PLY}/{f}")
 
 # porta: só a parte desenhada do logo, 220 px de altura (tamanho de um logo de BIOS numa tela 1080p)

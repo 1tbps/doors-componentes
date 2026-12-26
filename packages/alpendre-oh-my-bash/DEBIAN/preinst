@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+  # O /etc/skel/.bashrc do Debian (pacote bash) vai para /etc/alpendre-oh-my-bash/bashrc.debian
+  # (fora do /etc/skel, senão seria copiado para a pasta de cada usuário novo); o postinst
+  # põe o do Alpendre no lugar.
+  mkdir -p /etc/alpendre-oh-my-bash
+  dpkg-divert --package alpendre-oh-my-bash --add --rename \
+    --divert /etc/alpendre-oh-my-bash/bashrc.debian /etc/skel/.bashrc
+fi

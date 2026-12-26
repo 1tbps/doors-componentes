@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "AlpendrePortalmontanhas",
+    "Name": "Alpendre — Portal nas montanhas",
+    "License": "Alpendre OS",
+    "Authors": [
+      {
+        "Name": "Alpendre OS Project"
+      }
+    ]
+  }
+}

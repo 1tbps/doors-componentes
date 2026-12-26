@@ -1,14 +1,14 @@
-# Gera os componentes do Doors OS e publica no repositório APT único (1tbps/doors-os-apt):
-# os pacotes comuns em pool/comum, os doors-kwin-* na pasta de cada distribuição.
+# Gera os componentes do Alpendre OS e publica no repositório APT único (1tbps/alpendre-os-apt):
+# os pacotes comuns em pool/comum, os alpendre-kwin-* na pasta de cada distribuição.
 # Para rodar: aba Actions > Publicar componentes > Run workflow (dá para fazer pelo celular).
 # Só sai o que teve a versão subida (scripts/subir-versao.sh): versão já publicada não muda.
-# Os doors-kwin-* são compilados de novo a cada execução, contra o KWin atual de cada
+# Os alpendre-kwin-* são compilados de novo a cada execução, contra o KWin atual de cada
 # distribuição; a versão deles leva a do KWin (com a revisão da distribuição), então só são publicados
 # quando o KWin muda.
 #
 # Distribuições: as duas listas "destino" abaixo + destinos/<destino>.env.
-# Segredos: DOORS_APT_CHAVE (chave gpg de assinatura do APT, cópia de reserva no Bitwarden) e
-#           DOORS_APT_DEPLOY_KEY (chave SSH com escrita só no doors-os-apt).
+# Segredos: ALPENDRE_APT_CHAVE (chave gpg de assinatura do APT, cópia de reserva no Bitwarden) e
+#           ALPENDRE_APT_DEPLOY_KEY (chave SSH com escrita só no alpendre-os-apt).
 name: Publicar componentes
 
 on:
@@ -42,7 +42,7 @@ jobs:
           . destinos/${{ matrix.destino }}.env
           mkdir -p saida
           docker run --rm -v "$PWD:/c" -w /c "$IMAGEM" bash scripts/compilar-kwin.sh destinos/${{ matrix.destino }}.env /c/saida \
-            || echo "::warning::algum doors-kwin-* não compilou para ${{ matrix.destino }} (ver o log)"
+            || echo "::warning::algum alpendre-kwin-* não compilou para ${{ matrix.destino }} (ver o log)"
           ls -lh saida
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with: { name: "debs-kwin-${{ matrix.destino }}", path: saida/*.deb, retention-days: 7, if-no-files-found: warn }
@@ -57,7 +57,7 @@ jobs:
       matrix:
         destino: [ubuntu-26.10, debian-forky]
     concurrency:
-      group: doors-os-apt
+      group: alpendre-os-apt
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -70,27 +70,27 @@ jobs:
 
       - name: Chaves
         env:
-          CHAVE: ${{ secrets.DOORS_APT_CHAVE }}
-          DEPLOY: ${{ secrets.DOORS_APT_DEPLOY_KEY }}
+          CHAVE: ${{ secrets.ALPENDRE_APT_CHAVE }}
+          DEPLOY: ${{ secrets.ALPENDRE_APT_DEPLOY_KEY }}
         run: |
-          K=$RUNNER_TEMP/doors-chaves; mkdir -m 700 -p "$K/gnupg"; export GNUPGHOME=$K/gnupg
+          K=$RUNNER_TEMP/alpendre-chaves; mkdir -m 700 -p "$K/gnupg"; export GNUPGHOME=$K/gnupg
           printf '%s\n' "$CHAVE" | gpg --batch --quiet --import
           gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}' > "$K/impressao-digital"
-          gpg --armor --export "$(cat "$K/impressao-digital")" > "$K/doors-archive-keyring.asc"
+          gpg --armor --export "$(cat "$K/impressao-digital")" > "$K/alpendre-archive-keyring.asc"
           echo "Chave: $(cat "$K/impressao-digital")"
           mkdir -m 700 -p ~/.ssh
-          printf '%s\n' "$DEPLOY" > ~/.ssh/doors_apt; chmod 600 ~/.ssh/doors_apt
+          printf '%s\n' "$DEPLOY" > ~/.ssh/alpendre_apt; chmod 600 ~/.ssh/alpendre_apt
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
-          echo "DOORS_CHAVES=$K" >> "$GITHUB_ENV"
-          git config --global user.name "Doors OS (Actions)"
-          git config --global user.email "noreply@doors-os.invalid"
+          echo "ALPENDRE_CHAVES=$K" >> "$GITHUB_ENV"
+          git config --global user.name "Alpendre OS (Actions)"
+          git config --global user.email "noreply@alpendre-os.invalid"
 
       - name: Publicar
         run: |
           . destinos/${{ matrix.destino }}.env
-          GIT_SSH_COMMAND="ssh -i ~/.ssh/doors_apt -o IdentitiesOnly=yes" DOORS_APT_GIT=$APT_GIT \
-          DOORS_APT_CLONE=$RUNNER_TEMP/apt scripts/apt-publicar.sh destinos/${{ matrix.destino }}.env debs
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/alpendre_apt -o IdentitiesOnly=yes" ALPENDRE_APT_GIT=$APT_GIT \
+          ALPENDRE_APT_CLONE=$RUNNER_TEMP/apt scripts/apt-publicar.sh destinos/${{ matrix.destino }}.env debs
 
       - name: Apagar as chaves
         if: always()
-        run: rm -rf "$RUNNER_TEMP/doors-chaves" ~/.ssh/doors_apt
+        run: rm -rf "$RUNNER_TEMP/alpendre-chaves" ~/.ssh/alpendre_apt

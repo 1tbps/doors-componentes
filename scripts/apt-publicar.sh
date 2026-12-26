@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Publica pacotes .deb no repositório APT único do Doors OS (1tbps/doors-os-apt, GitHub Pages),
+# Publica pacotes .deb no repositório APT único do Alpendre OS (1tbps/alpendre-os-apt, GitHub Pages),
 # com uma pasta por distribuição:
 #   pool/comum/<inicial>/<pacote>/   pacotes que servem a todas (Architecture: all), uma vez só
-#   pool/<suíte>/<inicial>/<pacote>/ só de uma distribuição (doors-release, doors-kwin-*)
+#   pool/<suíte>/<inicial>/<pacote>/ só de uma distribuição (alpendre-release, alpendre-kwin-*)
 #   dists/<suíte>/                   índice assinado de cada distribuição = comum + a pasta dela
-# Usado pelos componentes (este repositório) e pelo doors-release de cada distribuição.
+# Usado pelos componentes (este repositório) e pelo alpendre-release de cada distribuição.
 # Só usa dpkg-scanpackages, gzip, sha256sum e gpg (sem reprepro/apt-ftparchive).
 #   scripts/apt-publicar.sh <destinos/X.env> <pasta-com-debs> [--da-distribuicao] [--sem-enviar]
-#     --da-distribuicao  põe tudo na pasta da distribuição, mesmo os "all" (é o caso do doors-release)
-# Variáveis: DOORS_APT_CLONE (clone do repositório APT, padrão <pasta Projetos>/doors-os-apt:
+#     --da-distribuicao  põe tudo na pasta da distribuição, mesmo os "all" (é o caso do alpendre-release)
+# Variáveis: ALPENDRE_APT_CLONE (clone do repositório APT, padrão <pasta Projetos>/alpendre-os-apt:
 #                            a do xdg-user-dir PROJECTS, ou ~/Projetos se ela não existir)
-#            DOORS_APT_GIT   (endereço para clonar e enviar; padrão: APT_GIT_HTTPS do destino)
-#            DOORS_CHAVES    (chave de assinatura, padrão ~/.local/share/doors-chaves; NUNCA no git):
-#                            gnupg/, impressao-digital e doors-archive-keyring.asc
+#            ALPENDRE_APT_GIT   (endereço para clonar e enviar; padrão: APT_GIT_HTTPS do destino)
+#            ALPENDRE_CHAVES    (chave de assinatura, padrão ~/.local/share/alpendre-chaves; NUNCA no git):
+#                            gnupg/, impressao-digital e alpendre-archive-keyring.asc
 # Versão já publicada não é trocada: um pacote só chega às máquinas se a versão for MAIOR.
 set -euo pipefail
 DESTINO=${1:?uso: apt-publicar.sh <destinos/X.env> <pasta-com-debs> [--da-distribuicao] [--sem-enviar]}
@@ -25,16 +25,16 @@ DESTINOS=$(cd "$(dirname "$DESTINO")" && pwd)   # todas as distribuições conhe
 . "$DESTINO"
 PROJETOS=$(xdg-user-dir PROJECTS 2>/dev/null || true)
 [ -n "$PROJETOS" ] && [ "$PROJETOS" != "$HOME" ] || PROJETOS=$HOME/Projetos
-A=${DOORS_APT_CLONE:-$PROJETOS/doors-os-apt}
-K=${DOORS_CHAVES:-$HOME/.local/share/doors-chaves}
+A=${ALPENDRE_APT_CLONE:-$PROJETOS/alpendre-os-apt}
+K=${ALPENDRE_CHAVES:-$HOME/.local/share/alpendre-chaves}
 export GNUPGHOME=$K/gnupg; FPR=$(cat "$K/impressao-digital")
 COMP=main; ARCH=amd64
 
-[ -d "$A/.git" ] || git clone "${DOORS_APT_GIT:-$APT_GIT_HTTPS}" "$A"
+[ -d "$A/.git" ] || git clone "${ALPENDRE_APT_GIT:-$APT_GIT_HTTPS}" "$A"
 git -C "$A" pull -q --ff-only 2>/dev/null || true   # repositório vazio na primeira vez
-# trava: o doors-os-apt antigo (Doors Debian, reprepro, outra chave) usava pool/main
+# trava: o alpendre-os-apt antigo (Alpendre Debian, reprepro, outra chave) usava pool/main
 if [ -d "$A/pool/main" ]; then
-  echo "ERRO: $A tem o conteúdo do doors-os-apt antigo (pool/main). Apague o repositório no GitHub,"
+  echo "ERRO: $A tem o conteúdo do alpendre-os-apt antigo (pool/main). Apague o repositório no GitHub,"
   echo "crie de novo vazio com o mesmo nome e apague este clone antes de publicar."; exit 1
 fi
 
@@ -59,10 +59,10 @@ indice() {  # destinos/X.env
       if [ -d "$p" ]; then dpkg-scanpackages --multiversion --arch "$ARCH" "$p" /dev/null 2>/dev/null; fi
     done ) > "$B/Packages"
   gzip -9nkf "$B/Packages"
-  printf 'Archive: %s\nComponent: %s\nOrigin: Doors OS\nLabel: Doors OS\nArchitecture: %s\n' "$SUITE" "$COMP" "$ARCH" > "$B/Release"
+  printf 'Archive: %s\nComponent: %s\nOrigin: Alpendre OS\nLabel: Alpendre OS\nArchitecture: %s\n' "$SUITE" "$COMP" "$ARCH" > "$B/Release"
   {
-    echo "Origin: Doors OS"
-    echo "Label: Doors OS"
+    echo "Origin: Alpendre OS"
+    echo "Label: Alpendre OS"
     echo "Suite: $SUITE"
     echo "Codename: $SUITE"
     echo "Version: $VERSAO"
@@ -89,22 +89,22 @@ for e in "$DESTINOS"/*.env; do
 done
 
 # 4. chave pública, página e README
-cp "$K/doors-archive-keyring.asc" "$A/doors-archive-keyring.asc"
+cp "$K/alpendre-archive-keyring.asc" "$A/alpendre-archive-keyring.asc"
 touch "$A/.nojekyll"
 cat > "$A/README.md" <<E
-# Doors OS: repositório APT
+# Alpendre OS: repositório APT
 
-Árvore pública do repositório de atualizações do Doors OS, servida em https://1tbps.github.io/doors-os-apt/
+Árvore pública do repositório de atualizações do Alpendre OS, servida em https://1tbps.github.io/alpendre-os-apt/
 Uma pasta por distribuição: \`pool/comum\` (pacotes que servem a todas), \`pool/<suíte>\` (só daquela)
 e \`dists/<suíte>\` (índice assinado de cada uma).
 
-Gerada pelo \`scripts/apt-publicar.sh\` do [doors-componentes](https://github.com/1tbps/doors-componentes):
+Gerada pelo \`scripts/apt-publicar.sh\` do [alpendre-componentes](https://github.com/1tbps/alpendre-componentes):
 não editar à mão. Impressão digital da chave: \`$FPR\`
 E
 {
-  echo "<!DOCTYPE html><meta charset=utf-8><title>Doors OS: repositório APT</title>"
-  echo "<h1>Doors OS: repositório APT</h1>"
-  echo "<p>Chave: <a href=doors-archive-keyring.asc>doors-archive-keyring.asc</a> (<code>$FPR</code>)</p>"
+  echo "<!DOCTYPE html><meta charset=utf-8><title>Alpendre OS: repositório APT</title>"
+  echo "<h1>Alpendre OS: repositório APT</h1>"
+  echo "<p>Chave: <a href=alpendre-archive-keyring.asc>alpendre-archive-keyring.asc</a> (<code>$FPR</code>)</p>"
   for r in "$A"/dists/*/Release; do
     s=$(basename "$(dirname "$r")")
     echo "<h2>$(sed -n 's/^Description: //p' "$r") (suíte <code>$s</code>)</h2><ul>"
@@ -119,5 +119,5 @@ if git -C "$A" diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
 git -C "$A" commit -q -m "Pacotes publicados em $(date -u +%Y-%m-%d\ %H:%M) UTC ($DESTINO_NOME)"
 if [ -n "$ENVIAR" ]; then
   git -C "$A" push -q -u origin HEAD:main
-  echo "Publicado: https://1tbps.github.io/doors-os-apt/ (o Pages leva cerca de 1 minuto para atualizar)"
+  echo "Publicado: https://1tbps.github.io/alpendre-os-apt/ (o Pages leva cerca de 1 minuto para atualizar)"
 fi

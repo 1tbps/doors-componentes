@@ -1,0 +1,140 @@
+alpendre-digitacao (0.4.0~dev6) stonking; urgency=medium
+
+  * Conta Google (Configurações): quem entra guarda o progresso no próprio
+    Google Drive e continua em outro computador. Pontos de cada computador se
+    somam; das lições, fases e recordes fica o melhor. Sincroniza ao abrir e
+    depois de cada lição ou partida; sem internet, segue salvando no
+    computador. O programa só enxerga os dados dele, não os arquivos da pessoa.
+    A seção só aparece com o cadastro do programa no Google (google.json).
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Fri, 25 Dec 2026 17:25:47 -0300
+
+alpendre-digitacao (0.4.0~dev5) stonking; urgency=medium
+
+  * Chuva de palavras: só vale a palavra mais baixa, já destacada; depois
+    dela, a de cima. O espaço não troca mais de palavra.
+  * Chuva de palavras: palavras bônus (douradas, com um reloginho). Quem
+    digita sem errar para a queda por alguns segundos; com erro, vira palavra
+    comum. São as mais difíceis e só aparecem nas fases de palavras.
+  * Sons das teclas e da campainha no ritmo da digitação: em sequência rápida
+    saíam agrupados (latência padrão de 100 ms do pw-play; agora 20 ms).
+  * Jogos: Esc pausa e continua a partida, o Tab não pausa mais e o aviso de
+    pausa diz o motivo.
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Fri, 25 Dec 2026 16:58:21 -0300
+
+alpendre-digitacao (0.4.0~dev4) stonking; urgency=medium
+
+  * Corrida contra o relógio: cada erro custa 5 segundos do relógio, em
+    qualquer dificuldade ("−5 s" em vermelho ao lado do atleta); se o erro
+    zerar o relógio, a partida acaba na hora.
+  * O "+N s" dos brindes e o "−N s" das multas sobem ao lado do atleta, num
+    selo legível em todos os cenários, em vez de por cima dele.
+  * Texto das lições e da Corrida em Noto Sans Mono (igual em todas as
+    máquinas); antes saía a fonte de largura fixa do sistema, que variava
+    (Hack, se instalada, ou DejaVu Sans Mono).
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Sat, 12 Dec 2026 14:37:18 -0300
+
+alpendre-digitacao (0.4.0~dev3) stonking; urgency=medium
+
+  * Corrige o fechamento do programa ao iniciar qualquer lição: a resposta à
+    posição do cursor para o método de entrada usava QRectF(QPointF, QSize),
+    que o PyQt6 não aceita (TypeError dentro do Qt = programa abortado).
+  * Corrida contra o relógio: um cenário por fase, combinando com o nome
+    dela (parque, beira-rio, centro da cidade, serra, estrada no poente e
+    estádio à noite), em vez do mesmo parque em todas. No modo sem fim, o
+    cenário é sorteado.
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Sat, 12 Dec 2026 13:51:10 -0300
+
+alpendre-digitacao (0.4.0~dev2) stonking; urgency=medium
+
+  * Música de fundo das lições: 8 faixas lo-fi da coleção Open Lo-Fi (CC0)
+    em vez de uma só, tocadas em ordem sorteada, sem repetir até tocar todas
+    e sem a mesma duas vezes seguidas. Volume nivelado entre elas
+    (sons/converter-musicas.py).
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Fri, 11 Dec 2026 13:43:53 -0300
+
+alpendre-digitacao (0.4.0~dev1) stonking; urgency=medium
+
+  * Refeito em Python + Qt 6 para o Alpendre OS base Ubuntu (KDE Plasma), no
+    lugar do GTK4. As cores seguem o tema do KDE (Alpendre Claro/Escuro) e a cor
+    de destaque escolhida nas Configurações.
+  * Visual novo: barra lateral com ícones, página Início com o atleta
+    animado, lições em cartões por parte do curso, teclado na tela com volume,
+    cores dos dedos e a próxima tecla pulsando, mãos mostrando o dedo certo,
+    resultado com estrelas animadas, gráfico da evolução nos testes.
+  * Jogos: além da Chuva de palavras, Fatiar palavras (as palavras são
+    lançadas para o alto e você corta digitando) e Corrida contra o relógio (o atleta
+    corre enquanto você digita; palavras-brinde difíceis dão segundos extras).
+  * Teclas difíceis: as lições e os testes anotam os erros e o tempo de cada
+    tecla (só as tentativas recentes contam). A página Progresso mostra as
+    teclas que mais precisam de atenção e um mapa do teclado com os erros;
+    o "Treino das teclas difíceis" gera exercícios com elas e, no fim, mostra
+    o erro de cada uma antes e depois. O resultado das lições e dos testes diz
+    em quais teclas houve mais erros.
+  * Acentos por tecla morta (´ ~ ^ ` ¨): ao apertar o acento, o programa já
+    mostra que ele foi aceito (som, selo no cursor, teclado na letra que
+    falta). Antes nada mudava até a letra, e parecia que o acento tinha dado
+    erro. O tempo dos caracteres acentuados é dividido pelas duas teclas.
+  * O mesmo retorno no acento nos jogos (Chuva, Fatiar e Corrida): som de
+    tecla e selo dourado com o acento na letra que falta.
+  * Jogos com cinco níveis de dificuldade (Muito fácil, que é o ritmo
+    original de cada fase, Fácil, Normal, Difícil e Muito difícil), escolhidos
+    antes da fase e guardados para a próxima vez.
+  * Frases com sentido no lugar de palavras soltas: na corrida (frases
+    curtas e simples nas primeiras fases, com acentos na terceira; os brindes
+    de tempo são as palavras mais longas do próprio texto) e nas lições de
+    maiúsculas, acentos, ç, números e nas de teclas assim que as letras
+    aprendidas já formam frases. Texto da corrida em fonte
+    monoespaçada (o destaque do caractere atual encaixa certo, inclusive no
+    espaço).
+  * Música das lições: "Coffee Ring Notebook" (Open Lo-Fi, CC0). Músicas
+    niveladas para ficar baixinhas, mas audíveis.
+  * Atleta da corrida com movimento realista: 25 quadros (dois passos) do GIF "American
+    flag man running" (DEZYNE_3D, Pixabay, Licença de Conteúdo do Pixabay),
+    virado para a direita, sem a bandeira, na cor de destaque, com sombra no
+    chão; o "fantasma" do ritmo da meta usa os mesmos quadros, em cinza.
+  * O progresso salvo pela versão GTK continua valendo.
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Sun, 06 Dec 2026 08:00:00 -0300
+
+alpendre-digitacao (0.3.0) trixie; urgency=medium
+
+  * Sons de máquina de escrever: tecla (6 toques de uma gravação real de
+    máquina de escrever, volume moderado), espaço, campainha no
+    acerto de palavra, campainha + retorno do carro ao concluir; erro e perda
+    de vida; música de fundo calma (lições) e animada (jogo). Tudo
+    sintetizado do zero (sons/gerar-sons.py), domínio público.
+  * Efeitos tocados por pw-play/paplay/aplay (um processo por som: nenhum
+    toque se perde digitando rápido); música pelo GStreamer.
+  * Configurações: sons e música ligam e desligam separados (salvo por
+    usuário). A música pausa quando a janela perde o foco.
+  * Jogo "Chuva de palavras" refeito: 10 fases com dificuldade crescente
+    (letras, palavras curtas, longas, acentos, maiúsculas...), estrelas por
+    vidas que sobraram, modo sem fim com recorde. As letras ficam verdes
+    conforme você digita, a letra "pula", a palavra treme no erro e explode
+    ao acertar; bônus por sequência. Pausa sozinho sem foco.
+  * Página "Teclado e preferências" agora se chama "Configurações".
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Tue, 01 Dec 2026 21:00:00 -0300
+
+alpendre-digitacao (0.2.0) trixie; urgency=medium
+
+  * Área do texto com 5 linhas fixas (o texto não "remexe" a cada tecla) e
+    dois modos: linha fixa (linha atual no meio) ou rolagem.
+  * Quando errar: parar no erro (padrão) ou seguir no erro; o caractere
+    atual fica vermelho depois de um erro.
+  * Preferências na página "Teclado e preferências". Ícone próprio.
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Sat, 21 Nov 2026 22:00:00 -0300
+
+alpendre-digitacao (0.1.1) trixie; urgency=medium
+
+  * Primeira versão (0.1.1: rótulo Shift no teclado e dica do espaço): lições, teclado na tela, teste de velocidade, jogo de
+    palavras caindo, estrelas, pontos e níveis; layouts ABNT2, inglês
+    internacional com teclas mortas e inglês dos EUA.
+
+ -- Alpendre OS Project <noreply@alpendre-os.invalid>  Sat, 21 Nov 2026 18:00:00 -0300
